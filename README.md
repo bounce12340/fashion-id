@@ -136,12 +136,29 @@ Domain 的回傳值是結構化資料（例如尺碼推薦回傳各部位的 `wi
 
 同時調整：`@types/react` 由 `^19.2.14` 改為 `~19.1.10`（對齊 react 19.1），`expo`、`expo-router` 以 `npx expo install --fix` 對齊 SDK 54 建議版本。已安裝但原本沒用到的 `expo-media-library`、`expo-sharing`、`react-native-qrcode-svg` 現在分別用於存相簿、分享圖片、QR code。Proxy 沒有任何 npm 相依。
 
+## 發布 iOS（App Store）
+
+用 EAS 在雲端打包，不需要 Mac，也不需要另外寫 Swift。設定在 `app.json`（`ios.bundleIdentifier` = `com.joshtsai.fashionid`）與 `eas.json`。
+
+```bash
+npx eas-cli login                          # Expo 帳號
+npx eas-cli init                           # 第一次：建立 EAS 專案，會把 projectId 寫回 app.json
+npx eas-cli env:set production --name EXPO_PUBLIC_TRYON_PROXY_URL --value https://<你的 worker 網址> --visibility plaintext
+npx eas-cli build --platform ios --profile production   # 會要求登入 Apple 開發者帳號並建立憑證
+npx eas-cli submit --platform ios --profile production  # 上傳到 App Store Connect / TestFlight
+```
+
+- `eas.json` 的 `production` 會自動遞增 build number；版本號來源是 EAS（`appVersionSource: remote`）。
+- `ITSAppUsesNonExemptEncryption` 設為 `false`：App 只使用系統提供的 HTTPS，沒有自帶加密。
+- `ios.supportsTablet` 目前是 `true`，送審時需要 iPad 截圖，審查也會看 iPad 版面；不打算支援 iPad 就改成 `false`。
+- 以上流程尚未實際執行過（需要 owner 的 Expo 與 Apple 帳號）。
+
 ## 尚未完成 / 已知缺口（Remaining gaps）
 
 需要 owner 決定或後續處理的事項：
 
 1. **Proxy 沒有身分驗證**：任何知道 URL 的人都能消耗 FASHN 額度。上線前需要真正的 client 驗證（帳號系統、App Attest / Play Integrity）；rate limit 目前是單一 process 記憶體內的 best-effort。
-2. **Proxy 尚未部署**：需要選定平台（Cloudflare Workers / 任何 Node host）、設定 secret，並把正式 HTTPS URL 填入 EAS build 的 `EXPO_PUBLIC_TRYON_PROXY_URL`。
+2. **Proxy 尚未部署**：平台已決定用 Cloudflare Workers（見 `server/README.md`）。仍需由 owner 登入部署、設定 secret，並把正式 HTTPS URL 設成 EAS build 的 `EXPO_PUBLIC_TRYON_PROXY_URL`。
 3. **金鑰輪替**：舊版曾把金鑰放在 `EXPO_PUBLIC_FASHN_API_KEY`，凡是用過的金鑰都應視為外洩並輪替。
 4. **商品「連結」其實需要是圖片網址**：FASHN 的 `garment_image` 需要圖片；貼上商品頁網址（Amazon/Zara 頁面）目前會原樣轉送，多半會失敗。要支援商品頁需在 proxy 端擷取商品圖（另一個功能）。
 5. **未在實機驗證**：本次驗證為 typecheck、單元測試與 `expo export` bundling；選圖、存相簿、分享、檔案搬移等原生流程尚未在 iOS/Android 實機或模擬器上跑過。

@@ -1,29 +1,27 @@
-import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { router } from 'expo-router';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Colors } from '../../constants/Colors';
-import { loadProfile } from '../../hooks/useProfile';
-import { useLanguage } from '../../hooks/useLanguage';
-import { Profile } from '../../constants/types';
+import { formatMeasurement } from '@/domain/measurements';
+import { countPhotos } from '@/domain/profile';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { bodyRatioLabel, format, styleTagLabel, unitLabel } from '@/i18n/format';
+import { useProfile } from '@/state/ProfileProvider';
+import { Colors } from '@/theme/colors';
 
 export default function HomeScreen() {
   const { t } = useLanguage();
-  const [profile, setProfile] = useState<Profile | null>(null);
-
-  useEffect(() => { loadProfile().then(setProfile); }, []);
+  const { profile } = useProfile();
 
   if (!profile) return null;
 
-  const fmt = (n: number | undefined) => n ? `${n}${profile.unit}` : '—';
-  const photoCount = [profile.frontPhoto, profile.sidePhoto, profile.backPhoto].filter(Boolean).length;
+  const fmt = (n: number | undefined) => (n ? formatMeasurement(n, profile.unit) : '—');
 
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Text style={styles.greeting}>Hello, {profile.firstName}</Text>
-          <TouchableOpacity onPress={() => router.push('/settings')}>
+          <Text style={styles.greeting}>{format(t.home_greeting, { name: profile.firstName || t.common_defaultName })}</Text>
+          <TouchableOpacity onPress={() => router.push('/settings')} hitSlop={12}>
             <Text style={styles.settingsIcon}>⚙</Text>
           </TouchableOpacity>
         </View>
@@ -46,7 +44,7 @@ export default function HomeScreen() {
             <View style={styles.tagRow}>
               {profile.styleTags.slice(0, 3).map((tag) => (
                 <View key={tag} style={styles.chip}>
-                  <Text style={styles.chipText}>{tag}</Text>
+                  <Text style={styles.chipText}>{styleTagLabel(t, tag)}</Text>
                 </View>
               ))}
             </View>
@@ -58,16 +56,16 @@ export default function HomeScreen() {
           <QuickAction emoji="👗" label={t.home_tryOnLook} onPress={() => router.push('/(tabs)/tryon')} />
           <QuickAction emoji="📏" label={t.home_checkSize} onPress={() => router.push('/(tabs)/size-check')} />
           <QuickAction emoji="✨" label={t.home_outfitIdeas} onPress={() => router.push('/(tabs)/outfits')} />
-          <QuickAction emoji="📤" label={t.home_shareId} onPress={() => {}} />
+          <QuickAction emoji="📤" label={t.home_shareId} onPress={() => router.push('/share-id')} />
         </View>
 
         <Text style={styles.sectionTitle}>{t.home_bodyProfile}</Text>
         <View style={styles.profileBox}>
-          <ProfileRow label={t.home_bodyRatio} value={profile.bodyRatio.replace('_', ' ')} />
-          <ProfileRow label={t.home_unit} value={profile.unit === 'in' ? 'Imperial (inches)' : 'Metric (cm)'} />
+          <ProfileRow label={t.home_bodyRatio} value={bodyRatioLabel(t, profile.bodyRatio)} />
+          <ProfileRow label={t.home_unit} value={unitLabel(t, profile.unit)} />
           {profile.shoulderWidth ? <ProfileRow label={t.home_shoulderWidth} value={fmt(profile.shoulderWidth)} /> : null}
           {profile.armLength ? <ProfileRow label={t.home_armLength} value={fmt(profile.armLength)} /> : null}
-          <ProfileRow label={t.home_photos} value={t.home_uploaded.replace('{n}', String(photoCount))} />
+          <ProfileRow label={t.home_photos} value={format(t.home_uploaded, { n: countPhotos(profile) })} />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -129,5 +127,5 @@ const styles = StyleSheet.create({
   profileBox: { backgroundColor: Colors.white, borderRadius: 8, overflow: 'hidden', marginBottom: 16 },
   profileRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 14, borderBottomWidth: 1, borderBottomColor: Colors.lightGray },
   profileLabel: { fontSize: 13, color: Colors.medGray },
-  profileValue: { fontSize: 13, fontWeight: '600', color: Colors.black, textTransform: 'capitalize' },
+  profileValue: { fontSize: 13, fontWeight: '600', color: Colors.black },
 });

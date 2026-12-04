@@ -1,8 +1,8 @@
-import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
 import { router } from 'expo-router';
-import { Colors } from '../../constants/Colors';
+import { Dimensions, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLanguage } from '../../hooks/useLanguage';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { Colors } from '@/theme/colors';
 
 const { height } = Dimensions.get('window');
 

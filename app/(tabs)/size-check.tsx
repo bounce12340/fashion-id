@@ -1,62 +1,39 @@
-import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Colors } from '../../constants/Colors';
-import { loadProfile } from '../../hooks/useProfile';
-import { useLanguage } from '../../hooks/useLanguage';
-import { Profile } from '../../constants/types';
-
-type SizeKey = 'XS' | 'S' | 'M' | 'L' | 'XL';
-interface SizeChart { [size: string]: { bustMin?: number; bustMax?: number; waistMin?: number; waistMax?: number; hipsMin?: number; hipsMax?: number } }
-
-const DEFAULT_CHART: SizeChart = {
-  XS: { bustMin: 32, bustMax: 33, waistMin: 24, waistMax: 25, hipsMin: 34, hipsMax: 35 },
-  S:  { bustMin: 34, bustMax: 35, waistMin: 26, waistMax: 27, hipsMin: 36, hipsMax: 37 },
-  M:  { bustMin: 36, bustMax: 37, waistMin: 28, waistMax: 29, hipsMin: 38, hipsMax: 39 },
-  L:  { bustMin: 38, bustMax: 40, waistMin: 30, waistMax: 32, hipsMin: 40, hipsMax: 42 },
-  XL: { bustMin: 41, bustMax: 43, waistMin: 33, waistMax: 35, hipsMin: 43, hipsMax: 45 },
-};
-
-function recommendSize(profile: Profile, chart: SizeChart): { size: string; notes: string[] } {
-  const bust  = profile.unit === 'cm' ? profile.bust  / 2.54 : profile.bust;
-  const waist = profile.unit === 'cm' ? profile.waist / 2.54 : profile.waist;
-  const hips  = profile.unit === 'cm' ? profile.hips  / 2.54 : profile.hips;
-  const scores: Record<string, number> = {};
-  for (const [size, r] of Object.entries(chart)) {
-    let s = 0;
-    if (r.bustMin !== undefined  && r.bustMax !== undefined)  s += bust  >= r.bustMin  && bust  <= r.bustMax  ? 3 : -(bust  < r.bustMin  ? r.bustMin  - bust  : bust  - r.bustMax);
-    if (r.waistMin !== undefined && r.waistMax !== undefined) s += waist >= r.waistMin && waist <= r.waistMax ? 3 : -(waist < r.waistMin ? r.waistMin - waist : waist - r.waistMax);
-    if (r.hipsMin !== undefined  && r.hipsMax !== undefined)  s += hips  >= r.hipsMin  && hips  <= r.hipsMax  ? 3 : -(hips  < r.hipsMin  ? r.hipsMin  - hips  : hips  - r.hipsMax);
-    scores[size] = s;
-  }
-  const best = Object.entries(scores).sort(([, a], [, b]) => b - a)[0][0];
-  const bRange = chart[best];
-  const notes: string[] = [];
-  if (bRange?.bustMin && bRange?.bustMax) {
-    notes.push(bust > bRange.bustMax
-      ? `Your bust (${bust.toFixed(1)}") is at the top of ${best} — consider going up if you prefer more room`
-      : `Your bust (${bust.toFixed(1)}") fits ${best} range (${bRange.bustMin}–${bRange.bustMax}")`);
-  }
-  return { size: best, notes };
-}
+import { formatMeasurement } from '@/domain/measurements';
+import { hasValidMeasurements } from '@/domain/profile';
+import { STANDARD_US_CHART, formatSizeRange, recommendSize } from '@/domain/sizing';
+import type { DimensionFit } from '@/domain/sizing';
+import type { Profile } from '@/domain/types';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { fitDimensionLabel, fitNoteTemplate, format } from '@/i18n/format';
+import { useProfile } from '@/state/ProfileProvider';
+import { Colors } from '@/theme/colors';
 
 export default function SizeCheckScreen() {
   const { t } = useLanguage();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [checking, setChecking] = useState(false);
-  const [result, setResult] = useState<{ size: string; notes: string[] } | null>(null);
+  const { profile } = useProfile();
+  const [checked, setChecked] = useState(false);
 
-  useEffect(() => { loadProfile().then(setProfile); }, []);
+  // Derived from the profile, so the result follows later measurement edits automatically.
+  const recommendation = useMemo(
+    () => (checked && profile ? recommendSize(profile, STANDARD_US_CHART) : null),
+    [checked, profile],
+  );
 
-  async function handleCheck() {
-    if (!profile) return;
-    setChecking(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    setResult(recommendSize(profile, DEFAULT_CHART));
-    setChecking(false);
+  if (!profile) return null;
+  const unit = profile.unit;
+  const measurementsOk = hasValidMeasurements(profile);
+
+  function fitNote(fit: DimensionFit, size: string, body: Profile): string {
+    return format(fitNoteTemplate(t, fit.status), {
+      dimension: fitDimensionLabel(t, fit.dimension),
+      value: formatMeasurement(body[fit.dimension], body.unit),
+      size,
+      range: formatSizeRange(fit.range, body.unit),
+    });
   }
-
-  const sizes = Object.keys(DEFAULT_CHART) as SizeKey[];
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -72,42 +49,53 @@ export default function SizeCheckScreen() {
             <Text style={[styles.chartCell, styles.chartHeader]}>{t.size_waistHeader}</Text>
             <Text style={[styles.chartCell, styles.chartHeader]}>{t.size_hipsHeader}</Text>
           </View>
-          {sizes.map((size) => (
-            <View key={size} style={styles.chartRow}>
-              <Text style={[styles.chartCell, styles.chartSizeLabel]}>{size}</Text>
-              <Text style={styles.chartCell}>{DEFAULT_CHART[size].bustMin}–{DEFAULT_CHART[size].bustMax}"</Text>
-              <Text style={styles.chartCell}>{DEFAULT_CHART[size].waistMin}–{DEFAULT_CHART[size].waistMax}"</Text>
-              <Text style={styles.chartCell}>{DEFAULT_CHART[size].hipsMin}–{DEFAULT_CHART[size].hipsMax}"</Text>
+          {STANDARD_US_CHART.map((row) => (
+            <View key={row.size} style={styles.chartRow}>
+              <Text style={[styles.chartCell, styles.chartSizeLabel]}>{row.size}</Text>
+              <Text style={styles.chartCell}>{row.bust ? formatSizeRange(row.bust, unit) : '—'}</Text>
+              <Text style={styles.chartCell}>{row.waist ? formatSizeRange(row.waist, unit) : '—'}</Text>
+              <Text style={styles.chartCell}>{row.hips ? formatSizeRange(row.hips, unit) : '—'}</Text>
             </View>
           ))}
         </View>
 
-        <TouchableOpacity style={[styles.checkBtn, checking && styles.checkBtnLoading]} onPress={handleCheck} disabled={checking || !profile}>
-          {checking ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.checkBtnText}>{t.size_findMySize}</Text>}
+        <TouchableOpacity style={styles.checkBtn} onPress={() => setChecked(true)}>
+          <Text style={styles.checkBtnText}>{t.size_findMySize}</Text>
         </TouchableOpacity>
 
-        {result && (
+        {checked && !recommendation && (
           <View style={styles.resultBox}>
-            <Text style={styles.resultLabel}>{t.size_recommendedSize}</Text>
-            <Text style={styles.resultSize}>{result.size}</Text>
-            {result.notes.map((note, i) => <Text key={i} style={styles.resultNote}>• {note}</Text>)}
-            {profile && (
-              <View style={styles.fitBars}>
-                <FitBar label={t.size_bustHeader} value={profile.bust} unit={profile.unit} min={DEFAULT_CHART[result.size]?.bustMin} max={DEFAULT_CHART[result.size]?.bustMax} />
-                <FitBar label={t.size_waistHeader} value={profile.waist} unit={profile.unit} min={DEFAULT_CHART[result.size]?.waistMin} max={DEFAULT_CHART[result.size]?.waistMax} />
-                <FitBar label={t.size_hipsHeader} value={profile.hips} unit={profile.unit} min={DEFAULT_CHART[result.size]?.hipsMin} max={DEFAULT_CHART[result.size]?.hipsMax} />
-              </View>
-            )}
+            <Text style={styles.resultNote}>{t.size_needMeasurements}</Text>
           </View>
         )}
 
-        {profile && (
+        {recommendation && (
+          <View style={styles.resultBox}>
+            <Text style={styles.resultLabel}>{t.size_recommendedSize}</Text>
+            <Text style={styles.resultSize}>{recommendation.size}</Text>
+            {recommendation.fits.map((fit) => (
+              <Text key={fit.dimension} style={styles.resultNote}>• {fitNote(fit, recommendation.size, profile)}</Text>
+            ))}
+            <View style={styles.fitBars}>
+              {recommendation.fits.map((fit) => (
+                <FitBar
+                  key={fit.dimension}
+                  label={fitDimensionLabel(t, fit.dimension)}
+                  value={formatMeasurement(profile[fit.dimension], unit)}
+                  fit={fit}
+                />
+              ))}
+            </View>
+          </View>
+        )}
+
+        {measurementsOk && (
           <View style={styles.yourMeasurements}>
             <Text style={styles.label}>{t.size_yourMeasurements}</Text>
             <View style={styles.measRow}>
-              <MeasChip label={t.size_bustHeader} value={`${profile.bust}${profile.unit}`} />
-              <MeasChip label={t.size_waistHeader} value={`${profile.waist}${profile.unit}`} />
-              <MeasChip label={t.size_hipsHeader} value={`${profile.hips}${profile.unit}`} />
+              <MeasChip label={t.size_bustHeader} value={formatMeasurement(profile.bust, unit)} />
+              <MeasChip label={t.size_waistHeader} value={formatMeasurement(profile.waist, unit)} />
+              <MeasChip label={t.size_hipsHeader} value={formatMeasurement(profile.hips, unit)} />
             </View>
           </View>
         )}
@@ -116,18 +104,19 @@ export default function SizeCheckScreen() {
   );
 }
 
-function FitBar({ label, value, unit, min, max }: { label: string; value: number; unit: string; min?: number; max?: number }) {
-  if (!min || !max) return null;
-  const valIn = unit === 'cm' ? value / 2.54 : value;
-  const pct = Math.max(0, Math.min(1, (valIn - min) / (max - min)));
-  const inRange = valIn >= min && valIn <= max;
+function FitBar({ label, value, fit }: { label: string; value: string; fit: DimensionFit }) {
   return (
     <View style={fitStyles.row}>
       <Text style={fitStyles.label}>{label}</Text>
       <View style={fitStyles.bar}>
-        <View style={[fitStyles.fill, { width: `${pct * 100}%` as any, backgroundColor: inRange ? Colors.gold : Colors.error }]} />
+        <View
+          style={[
+            fitStyles.fill,
+            { width: `${Math.round(fit.position * 100)}%`, backgroundColor: fit.status === 'within' ? Colors.gold : Colors.error },
+          ]}
+        />
       </View>
-      <Text style={fitStyles.value}>{value}{unit}</Text>
+      <Text style={fitStyles.value}>{value}</Text>
     </View>
   );
 }
@@ -167,7 +156,6 @@ const styles = StyleSheet.create({
   chartHeader: { fontWeight: '700', color: Colors.medGray, fontSize: 10, backgroundColor: Colors.lightGray },
   chartSizeLabel: { fontWeight: '700', color: Colors.gold },
   checkBtn: { backgroundColor: Colors.black, padding: 16, borderRadius: 2, alignItems: 'center', marginBottom: 20 },
-  checkBtnLoading: { backgroundColor: Colors.medGray },
   checkBtnText: { color: Colors.white, fontSize: 14, fontWeight: '600', letterSpacing: 1 },
   resultBox: { backgroundColor: Colors.white, borderRadius: 8, padding: 20, marginBottom: 20 },
   resultLabel: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.gold, marginBottom: 8 },

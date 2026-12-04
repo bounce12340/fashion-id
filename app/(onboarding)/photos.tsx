@@ -1,54 +1,45 @@
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Alert } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
-import { Colors } from '../../constants/Colors';
-import { saveProfile, generateFashionId } from '../../hooks/useProfile';
-import { Profile, StyleTag, BodyRatio } from '../../constants/types';
-import { useLanguage } from '../../hooks/useLanguage';
-
-type PhotoSlot = 'front' | 'side' | 'back';
+import type { PhotoSlot, ProfilePhotos } from '@/domain/types';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { pickImage } from '@/services/device';
+import { useOnboardingDraft } from '@/state/OnboardingDraft';
+import { useProfile } from '@/state/ProfileProvider';
+import { Colors } from '@/theme/colors';
+import { PhotoSlots } from '@/ui/PhotoSlots';
 
 export default function PhotosScreen() {
   const { t } = useLanguage();
-  const params = useLocalSearchParams<Record<string, string>>();
-  const [photos, setPhotos] = useState<Record<PhotoSlot, string | null>>({ front: null, side: null, back: null });
+  const { draft } = useOnboardingDraft();
+  const { createProfile } = useProfile();
+  const [photos, setPhotos] = useState<ProfilePhotos>({});
   const [saving, setSaving] = useState(false);
 
-  async function pickPhoto(slot: PhotoSlot) {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert(t.tryon_permissionNeeded, 'Please allow photo access to upload your photo.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: 'images', allowsEditing: true, aspect: [3, 4], quality: 0.8 });
-    if (!result.canceled) setPhotos((prev) => ({ ...prev, [slot]: result.assets[0].uri }));
+  // Reached without completing step 1 (e.g. deep link): go back to the form.
+  if (!draft) return <Redirect href="/(onboarding)/measurements" />;
+  const validDraft = draft;
+
+  async function handlePick(slot: PhotoSlot) {
+    const result = await pickImage({ aspect: [3, 4], allowsEditing: true });
+    if (result.status === 'denied') Alert.alert(t.tryon_permissionNeeded, t.tryon_permissionMsg);
+    if (result.status === 'picked') setPhotos((prev) => ({ ...prev, [slot]: result.uri }));
   }
 
-  async function handleCreate() {
+  async function handleCreate(withPhotos: boolean) {
     setSaving(true);
-    const profile: Profile = {
-      fashionId: generateFashionId(),
-      firstName: params.firstName || 'Fashion Fan',
-      bust: parseFloat(params.bust), waist: parseFloat(params.waist),
-      hips: parseFloat(params.hips), height: parseFloat(params.height),
-      weight: params.weight ? parseFloat(params.weight) : undefined,
-      shoulderWidth: params.shoulder ? parseFloat(params.shoulder) : undefined,
-      armLength: params.armLength ? parseFloat(params.armLength) : undefined,
-      bodyRatio: (params.bodyRatio as BodyRatio) || 'equal',
-      styleTags: params.styleTags ? (params.styleTags.split(',') as StyleTag[]) : [],
-      unit: (params.unit as 'in' | 'cm') || 'in',
-      frontPhoto: photos.front || undefined,
-      sidePhoto: photos.side || undefined,
-      backPhoto: photos.back || undefined,
-    };
-    await saveProfile(profile);
-    setSaving(false);
-    router.replace({ pathname: '/(onboarding)/created', params: { fashionId: profile.fashionId, firstName: profile.firstName } });
+    try {
+      const profile = await createProfile(validDraft, withPhotos ? photos : {});
+      router.replace({
+        pathname: '/(onboarding)/created',
+        params: { fashionId: profile.fashionId, firstName: profile.firstName },
+      });
+    } catch {
+      Alert.alert(t.common_error, t.photos_saveFailed);
+      setSaving(false);
+    }
   }
-
-  const SLOT_LABELS: Record<PhotoSlot, string> = { front: 'FRONT', side: 'SIDE', back: 'BACK' };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -57,20 +48,7 @@ export default function PhotosScreen() {
         <Text style={styles.title}>{t.photos_title}</Text>
         <Text style={styles.subtitle}>{t.photos_subtitle}</Text>
 
-        <View style={styles.photoRow}>
-          {(['front', 'side', 'back'] as PhotoSlot[]).map((slot) => (
-            <TouchableOpacity key={slot} style={styles.photoSlot} onPress={() => pickPhoto(slot)}>
-              {photos[slot] ? (
-                <Image source={{ uri: photos[slot]! }} style={styles.photoPreview} />
-              ) : (
-                <View style={styles.photoPlaceholder}>
-                  <Text style={styles.photoIcon}>+</Text>
-                  <Text style={styles.photoLabel}>{SLOT_LABELS[slot]}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          ))}
-        </View>
+        <PhotoSlots photos={photos} onPick={handlePick} disabled={saving} />
 
         <View style={styles.guideBox}>
           <Text style={styles.guideTitle}>{t.photos_guideTitle}</Text>
@@ -79,11 +57,11 @@ export default function PhotosScreen() {
           <Text style={styles.guideText}>{t.photos_guide3}</Text>
         </View>
 
-        <TouchableOpacity style={[styles.createBtn, saving && styles.createBtnDisabled]} onPress={handleCreate} disabled={saving}>
+        <TouchableOpacity style={[styles.createBtn, saving && styles.createBtnDisabled]} onPress={() => handleCreate(true)} disabled={saving}>
           <Text style={styles.createBtnText}>{saving ? t.photos_creating : t.photos_create}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.skipBtn} onPress={handleCreate}>
+        <TouchableOpacity style={styles.skipBtn} onPress={() => handleCreate(false)} disabled={saving}>
           <Text style={styles.skipBtnText}>{t.photos_skip}</Text>
         </TouchableOpacity>
       </View>
@@ -97,12 +75,6 @@ const styles = StyleSheet.create({
   step: { fontSize: 11, letterSpacing: 3, color: Colors.gold, fontWeight: '700', marginBottom: 8 },
   title: { fontSize: 26, fontWeight: '300', color: Colors.black, marginBottom: 8 },
   subtitle: { fontSize: 13, color: Colors.medGray, marginBottom: 32, lineHeight: 18 },
-  photoRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
-  photoSlot: { flex: 1, aspectRatio: 3 / 4, borderWidth: 1, borderColor: Colors.lightGray, borderRadius: 4, overflow: 'hidden' },
-  photoPreview: { width: '100%', height: '100%' },
-  photoPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.white },
-  photoIcon: { fontSize: 28, color: Colors.lightGray, fontWeight: '300' },
-  photoLabel: { fontSize: 11, color: Colors.medGray, marginTop: 4, fontWeight: '600', letterSpacing: 1 },
   guideBox: { backgroundColor: Colors.white, padding: 16, borderRadius: 4, marginBottom: 32 },
   guideTitle: { fontSize: 13, fontWeight: '700', color: Colors.black, marginBottom: 8 },
   guideText: { fontSize: 13, color: Colors.medGray, lineHeight: 20 },

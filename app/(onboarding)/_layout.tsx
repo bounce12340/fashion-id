@@ -1,13 +1,16 @@
 import { Stack } from 'expo-router';
-import { Colors } from '../../constants/Colors';
+import { OnboardingDraftProvider } from '@/state/OnboardingDraft';
+import { Colors } from '@/theme/colors';
 
 export default function OnboardingLayout() {
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: Colors.ivory },
-      }}
-    />
+    <OnboardingDraftProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: Colors.ivory },
+        }}
+      />
+    </OnboardingDraftProvider>
   );
 }

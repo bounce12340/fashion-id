@@ -1,28 +1,16 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Linking } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Colors } from '../../constants/Colors';
-import catalog from '../../data/seed-catalog.json';
-import { CatalogItem } from '../../constants/types';
-import { useLanguage } from '../../hooks/useLanguage';
-
-interface Outfit {
-  id: string;
-  name: string;
-  itemIds: string[];
-}
-
-const itemMap: Record<string, CatalogItem> = Object.fromEntries(
-  (catalog.items as CatalogItem[]).map((item) => [item.id, item])
-);
+import { DEFAULT_SHOP_URL, OUTFITS } from '@/data/catalog';
+import { outfitTotal } from '@/domain/catalog';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { openExternalUrl } from '@/services/device';
+import { Colors } from '@/theme/colors';
 
 export default function OutfitsScreen() {
   const { t } = useLanguage();
-  const [activeOutfit, setActiveOutfit] = useState<string>(catalog.outfits[0].id);
-
-  const outfit = catalog.outfits.find((o) => o.id === activeOutfit) as Outfit;
-  const items = outfit.itemIds.map((id) => itemMap[id]).filter(Boolean);
-  const total = items.reduce((sum, item) => sum + item.price, 0);
+  const [activeId, setActiveId] = useState<string | undefined>(OUTFITS[0]?.id);
+  const outfit = OUTFITS.find((o) => o.id === activeId) ?? OUTFITS[0];
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -30,63 +18,56 @@ export default function OutfitsScreen() {
         <Text style={styles.pageTitle}>{t.outfits_title}</Text>
         <Text style={styles.subtitle}>{t.outfits_subtitle}</Text>
 
-        {/* Outfit selector tabs */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll}>
-          {catalog.outfits.map((o) => (
+          {OUTFITS.map((o) => (
             <TouchableOpacity
               key={o.id}
-              style={[styles.tab, activeOutfit === o.id && styles.tabActive]}
-              onPress={() => setActiveOutfit(o.id)}
+              style={[styles.tab, outfit?.id === o.id && styles.tabActive]}
+              onPress={() => setActiveId(o.id)}
             >
-              <Text style={[styles.tabText, activeOutfit === o.id && styles.tabTextActive]}>{o.name}</Text>
+              <Text style={[styles.tabText, outfit?.id === o.id && styles.tabTextActive]}>{o.name}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
-        {/* Items grid */}
-        <View style={styles.itemsGrid}>
-          {items.map((item) => (
-            <View key={item.id} style={styles.itemCard}>
-              <Image source={{ uri: item.imageUrl }} style={styles.itemImage} />
-              <View style={styles.itemInfo}>
-                <Text style={styles.itemBrand}>{item.brand}</Text>
-                <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
-                <Text style={styles.itemPrice}>${item.price}</Text>
+        {outfit ? (
+          <>
+            <View style={styles.itemsGrid}>
+              {outfit.items.map((item) => (
+                <View key={item.id} style={styles.itemCard}>
+                  <Image source={{ uri: item.imageUrl }} style={styles.itemImage} />
+                  <View style={styles.itemInfo}>
+                    <Text style={styles.itemBrand}>{item.brand}</Text>
+                    <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
+                    <Text style={styles.itemPrice}>${item.price}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.totalBox}>
+              <View>
+                <Text style={styles.totalLabel}>{t.outfits_completeLook}</Text>
+                <Text style={styles.totalPrice}>${outfitTotal(outfit)}</Text>
               </View>
+              <TouchableOpacity style={styles.shopBtn} onPress={() => openExternalUrl(outfit.shopUrl ?? DEFAULT_SHOP_URL)}>
+                <Text style={styles.shopBtnText}>{t.outfits_shopThisLook}</Text>
+              </TouchableOpacity>
             </View>
-          ))}
-        </View>
 
-        {/* Total + Shop */}
-        <View style={styles.totalBox}>
-          <View>
-            <Text style={styles.totalLabel}>{t.outfits_completeLook}</Text>
-            <Text style={styles.totalPrice}>${total}</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.shopBtn}
-            onPress={() => Linking.openURL('https://amazon.com/?tag=fashionid-20')}
-          >
-            <Text style={styles.shopBtnText}>{t.outfits_shopThisLook}</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Individual shop buttons */}
-        <Text style={styles.sectionLabel}>{t.outfits_shopIndividual}</Text>
-        {items.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.shopItemRow}
-            onPress={() => Linking.openURL(item.affiliateUrl)}
-          >
-            <Image source={{ uri: item.imageUrl }} style={styles.shopItemThumb} />
-            <View style={styles.shopItemInfo}>
-              <Text style={styles.shopItemName}>{item.name}</Text>
-              <Text style={styles.shopItemBrand}>{item.brand} · ${item.price}</Text>
-            </View>
-            <Text style={styles.shopItemArrow}>→</Text>
-          </TouchableOpacity>
-        ))}
+            <Text style={styles.sectionLabel}>{t.outfits_shopIndividual}</Text>
+            {outfit.items.map((item) => (
+              <TouchableOpacity key={item.id} style={styles.shopItemRow} onPress={() => openExternalUrl(item.affiliateUrl)}>
+                <Image source={{ uri: item.imageUrl }} style={styles.shopItemThumb} />
+                <View style={styles.shopItemInfo}>
+                  <Text style={styles.shopItemName}>{item.name}</Text>
+                  <Text style={styles.shopItemBrand}>{item.brand} · ${item.price}</Text>
+                </View>
+                <Text style={styles.shopItemArrow}>→</Text>
+              </TouchableOpacity>
+            ))}
+          </>
+        ) : null}
 
         <Text style={styles.affiliateNote}>{t.outfits_affiliateNote}</Text>
       </ScrollView>

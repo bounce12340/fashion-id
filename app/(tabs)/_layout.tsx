@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
-import { Colors } from '../../constants/Colors';
-import { useLanguage } from '../../hooks/useLanguage';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { Colors } from '@/theme/colors';
 
 export default function TabsLayout() {
   const { t } = useLanguage();

@@ -1,9 +1,10 @@
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef } from 'react';
-import { Colors } from '../../constants/Colors';
-import { useLanguage } from '../../hooks/useLanguage';
+import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { format } from '@/i18n/format';
+import { Colors } from '@/theme/colors';
 
 export default function CreatedScreen() {
   const { t } = useLanguage();
@@ -16,12 +17,12 @@ export default function CreatedScreen() {
       Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }),
       Animated.timing(opacityAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
     ]).start();
-  }, []);
+  }, [scaleAnim, opacityAnim]);
 
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
-        <Text style={styles.congrats}>{t.created_congrats.replace('{name}', firstName || 'Fashion Fan')}</Text>
+        <Text style={styles.congrats}>{format(t.created_congrats, { name: firstName || t.common_defaultName })}</Text>
         <Text style={styles.title}>{t.created_title}</Text>
 
         <Animated.View style={[styles.idCard, { transform: [{ scale: scaleAnim }], opacity: opacityAnim }]}>

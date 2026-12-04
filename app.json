@@ -29,7 +29,20 @@
     },
     "scheme": "fashion-id",
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Fashion ID uses your photos so you can add body and garment pictures for virtual try-on."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Fashion ID needs access to save try-on results to your photo library.",
+          "savePhotosPermission": "Fashion ID saves try-on results to your photo library."
+        }
+      ]
     ]
   }
 }

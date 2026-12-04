@@ -1,0 +1,8 @@
+# Example Cloudflare Worker config for the try-on proxy. Nothing here is deployed automatically.
+# The API key is a secret, NOT a var:   npx wrangler secret put FASHN_API_KEY
+name = "fashion-id-tryon-proxy"
+main = "worker.mjs"
+compatibility_date = "2025-01-01"
+
+[vars]
+RATE_LIMIT_PER_MINUTE = "6"

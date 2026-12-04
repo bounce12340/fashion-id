@@ -41,6 +41,7 @@ Proxy 的 API、Cloudflare Worker 部署範例與上線前待辦見 [`server/REA
 | `FASHN_API_KEY` | Proxy（`server/.env` 或 Worker secret） | FASHN 金鑰。**機密**，絕不可使用 `EXPO_PUBLIC_` 前綴。 |
 | `PORT` | Proxy | Node adapter 監聽埠，預設 `8787`。 |
 | `RATE_LIMIT_PER_MINUTE` | Proxy | 每個 client IP 每分鐘可送出的試穿次數，預設 `6`。 |
+| `DAILY_LIMIT` | Proxy | 所有 client 合計每個 UTC 日可送出的試穿次數，預設 `100`。每次都是一筆 FASHN 費用。 |
 | `ALLOWED_ORIGIN` | Proxy | 選填，瀏覽器 client 才需要的 CORS origin。 |
 
 > 舊版的 `EXPO_PUBLIC_FASHN_API_KEY` 已移除。若你曾用它打包過任何 build，請到 FASHN 後台**輪替該金鑰**。
@@ -157,7 +158,7 @@ npx eas-cli submit --platform ios --profile production  # 上傳到 App Store Co
 
 需要 owner 決定或後續處理的事項：
 
-1. **Proxy 沒有身分驗證**：任何知道 URL 的人都能消耗 FASHN 額度。上線前需要真正的 client 驗證（帳號系統、App Attest / Play Integrity）；rate limit 目前是單一 process 記憶體內的 best-effort。
+1. **Proxy 沒有身分驗證**：任何知道 URL 的人都能消耗 FASHN 額度。目前以用量上限控制花費：每 IP 每分鐘限流加全站每日上限，計數存在 Cloudflare KV（併發時可能略為超出）；另請在 FASHN 後台設花費上限。真正的 client 驗證（帳號系統、App Attest / Play Integrity）尚未實作。
 2. **Proxy 尚未部署**：平台已決定用 Cloudflare Workers（見 `server/README.md`）。仍需由 owner 登入部署、設定 secret，並把正式 HTTPS URL 設成 EAS build 的 `EXPO_PUBLIC_TRYON_PROXY_URL`。
 3. **金鑰輪替**：舊版曾把金鑰放在 `EXPO_PUBLIC_FASHN_API_KEY`，凡是用過的金鑰都應視為外洩並輪替。
 4. **商品「連結」其實需要是圖片網址**：FASHN 的 `garment_image` 需要圖片；貼上商品頁網址（Amazon/Zara 頁面）目前會原樣轉送，多半會失敗。要支援商品頁需在 proxy 端擷取商品圖（另一個功能）。

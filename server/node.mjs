@@ -12,6 +12,7 @@ const port = Number(process.env.PORT) || 8787;
 const env = {
   FASHN_API_KEY: process.env.FASHN_API_KEY,
   RATE_LIMIT_PER_MINUTE: process.env.RATE_LIMIT_PER_MINUTE,
+  DAILY_LIMIT: process.env.DAILY_LIMIT,
   ALLOWED_ORIGIN: process.env.ALLOWED_ORIGIN,
 };
 const handle = createHandler();

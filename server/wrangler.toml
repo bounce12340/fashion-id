@@ -1,4 +1,4 @@
-# Example Cloudflare Worker config for the try-on proxy. Nothing here is deployed automatically.
+# Cloudflare Worker config for the try-on proxy. Deploy by hand:  cd server && npx wrangler deploy
 # The API key is a secret, NOT a var:   npx wrangler secret put FASHN_API_KEY
 name = "fashion-id-tryon-proxy"
 main = "worker.mjs"
@@ -6,3 +6,11 @@ compatibility_date = "2025-01-01"
 
 [vars]
 RATE_LIMIT_PER_MINUTE = "6"
+# Total try-ons per UTC day across all clients. Each one is a paid FASHN generation.
+DAILY_LIMIT = "100"
+
+# Usage counters shared by every isolate (see handler.mjs). The id is not a secret.
+# For another Cloudflare account:  npx wrangler kv namespace create fashion-id-tryon-limits
+[[kv_namespaces]]
+binding = "TRYON_LIMITS"
+id = "4d563aebc747430ea3b2fa7abb478731"

@@ -113,7 +113,68 @@ test('rate limits submissions per client within one minute', async () => {
   assert.equal((await send('1.1.1.1')).status, 429);
   assert.equal((await send('2.2.2.2')).status, 202, 'other clients are unaffected');
   time += 61_000;
-  assert.notEqual((await send('1.1.1.1')).status, 429, 'window slides');
+  assert.notEqual((await send('1.1.1.1')).status, 429, 'a new minute starts a new window');
+});
+
+function fakeStore() {
+  const data = new Map();
+  const puts = [];
+  return {
+    data,
+    puts,
+    async get(key) {
+      return data.has(key) ? data.get(key) : null;
+    },
+    async put(key, value, options) {
+      puts.push({ key, value, options });
+      data.set(key, value);
+    },
+  };
+}
+
+test('daily limit caps all clients together and resets the next UTC day', async () => {
+  let time = 20_000 * 86_400_000;
+  const { fetchImpl, calls } = fakeFetch(jsonResponse({ id: 'a' }), jsonResponse({ id: 'b' }), jsonResponse({ id: 'c' }));
+  const handle = createHandler({ fetchImpl, now: () => time });
+  const env = { ...ENV, DAILY_LIMIT: '2', RATE_LIMIT_PER_MINUTE: '50' };
+  const send = (clientIp) => handle(post({ modelImage: IMAGE, garmentImage: IMAGE }), env, { clientIp });
+
+  assert.equal((await send('1.1.1.1')).status, 202);
+  assert.equal((await send('2.2.2.2')).status, 202);
+  const blocked = await send('3.3.3.3');
+  assert.equal(blocked.status, 429);
+  assert.deepEqual(await blocked.json(), { error: 'daily_limit_reached' });
+  assert.equal(calls.length, 2, 'FASHN is not called once the cap is reached');
+  time += 86_400_000;
+  assert.equal((await send('3.3.3.3')).status, 202);
+});
+
+test('invalid requests do not use up the daily limit', async () => {
+  const { fetchImpl } = fakeFetch(jsonResponse({ id: 'a' }));
+  const handle = createHandler({ fetchImpl });
+  const env = { ...ENV, DAILY_LIMIT: '1', RATE_LIMIT_PER_MINUTE: '50' };
+  assert.equal((await handle(post({ modelImage: 'nope', garmentImage: IMAGE }), env)).status, 400);
+  assert.equal((await handle(post({ modelImage: IMAGE, garmentImage: IMAGE }), env)).status, 202);
+});
+
+test('counters go to the shared store, so separate isolates share one limit', async () => {
+  const store = fakeStore();
+  const env = { ...ENV, DAILY_LIMIT: '1', RATE_LIMIT_PER_MINUTE: '50' };
+  const isolateA = createHandler({ fetchImpl: fakeFetch(jsonResponse({ id: 'a' })).fetchImpl });
+  const isolateB = createHandler({ fetchImpl: fakeFetch(jsonResponse({ id: 'b' })).fetchImpl });
+
+  assert.equal((await isolateA(post({ modelImage: IMAGE, garmentImage: IMAGE }), env, { clientIp: '1.1.1.1', store })).status, 202);
+  assert.equal((await isolateB(post({ modelImage: IMAGE, garmentImage: IMAGE }), env, { clientIp: '2.2.2.2', store })).status, 429);
+  assert.ok(store.puts.every((put) => put.options.expirationTtl >= 60), 'KV rejects TTLs under 60 seconds');
+});
+
+test('a failing store refuses submissions instead of letting them through uncounted', async () => {
+  const { fetchImpl, calls } = fakeFetch(jsonResponse({ id: 'a' }));
+  const store = { get: async () => { throw new Error('kv down'); }, put: async () => {} };
+  const res = await createHandler({ fetchImpl })(post({ modelImage: IMAGE, garmentImage: IMAGE }), ENV, { store });
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { error: 'limiter_unavailable' });
+  assert.equal(calls.length, 0);
 });
 
 test('status normalises FASHN states', async () => {

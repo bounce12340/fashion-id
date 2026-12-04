@@ -8,13 +8,27 @@
  *   POST /v1/tryon        { modelImage, garmentImage, category } -> 202 { id }
  *   GET  /v1/tryon/:id    -> { status: 'pending' | 'completed' | 'failed', output?: string[], error?: string }
  *
- * env: FASHN_API_KEY (required), RATE_LIMIT_PER_MINUTE (default 6), ALLOWED_ORIGIN (optional, CORS for web).
+ * env: FASHN_API_KEY (required), RATE_LIMIT_PER_MINUTE (default 6), DAILY_LIMIT (default 100),
+ *      ALLOWED_ORIGIN (optional, CORS for web).
+ *
+ * Usage limits (the only thing standing between a leaked proxy URL and the FASHN bill):
+ *   - per client IP, per minute  -> 429 rate_limited
+ *   - all clients, per UTC day   -> 429 daily_limit_reached
+ * Counters live in `context.store` ({ get(key), put(key, value, { expirationTtl }) } — the Cloudflare KV
+ * interface) so they are shared by every Worker isolate. Without a store they fall back to this
+ * process's memory, which is fine for local Node but NOT shared across isolates.
+ * KV is eventually consistent and not atomic, so a burst of concurrent requests can overshoot a limit
+ * slightly; set a hard spend cap in the FASHN dashboard as the backstop.
+ * If the store fails, submissions are refused (503) rather than let through uncounted.
  */
 
 const FASHN_BASE_URL = 'https://api.fashn.ai/v1';
 const MODEL_NAME = 'tryon-v1.6';
 const MAX_BODY_BYTES = 15 * 1024 * 1024;
 const DEFAULT_RATE_LIMIT_PER_MINUTE = 6;
+const DEFAULT_DAILY_LIMIT = 100;
+const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
 const JOB_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const DATA_URL_PATTERN = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]/;
 const HTTPS_URL_PATTERN = /^https:\/\/[^\s/?#]+\.[^\s/?#]+\S*$/;
@@ -51,25 +65,55 @@ function corsHeaders(request, env) {
 }
 
 export function createHandler({ fetchImpl = (...args) => fetch(...args), now = () => Date.now() } = {}) {
-  /** Best-effort limiter, per process / per Worker isolate. Use a real store (KV, Redis) in production. */
-  const submissions = new Map();
+  /** Fallback counter store for when no shared store is supplied (local Node). Same interface as KV. */
+  const memory = new Map();
+  const memoryStore = {
+    async get(key) {
+      const entry = memory.get(key);
+      if (!entry) return null;
+      if (entry.expiresAt <= now()) {
+        memory.delete(key);
+        return null;
+      }
+      return entry.value;
+    },
+    async put(key, value, { expirationTtl }) {
+      if (memory.size > 10_000) memory.clear();
+      memory.set(key, { value, expiresAt: now() + expirationTtl * 1000 });
+    },
+  };
 
-  function isRateLimited(clientKey, limit) {
-    const windowStart = now() - 60_000;
-    const recent = (submissions.get(clientKey) ?? []).filter((timestamp) => timestamp > windowStart);
-    const limited = recent.length >= limit;
-    if (!limited) recent.push(now());
-    if (submissions.size > 10_000) submissions.clear();
-    submissions.set(clientKey, recent);
-    return limited;
+  /**
+   * Fixed-window counter: counts one use of `key` unless that would exceed `limit`.
+   * @returns {Promise<boolean>} true when the use was counted, false when the limit is already reached.
+   */
+  async function consume(store, key, limit, ttlSeconds) {
+    const used = Number(await store.get(key)) || 0;
+    if (used >= limit) return false;
+    await store.put(key, String(used + 1), { expirationTtl: ttlSeconds });
+    return true;
   }
 
-  async function submit(request, env, apiKey, clientIp, reply) {
+  function positiveInt(value, fallback) {
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+  }
+
+  async function submit(request, env, apiKey, context, reply) {
     if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
       return reply({ error: 'payload_too_large' }, 413);
     }
-    const limit = Number(env.RATE_LIMIT_PER_MINUTE) || DEFAULT_RATE_LIMIT_PER_MINUTE;
-    if (isRateLimited(clientIp ?? 'unknown', limit)) return reply({ error: 'rate_limited' }, 429);
+    const store = context.store ?? memoryStore;
+    const perMinute = positiveInt(env.RATE_LIMIT_PER_MINUTE, DEFAULT_RATE_LIMIT_PER_MINUTE);
+    const perDay = positiveInt(env.DAILY_LIMIT, DEFAULT_DAILY_LIMIT);
+    const minuteKey = `rl:${context.clientIp ?? 'unknown'}:${Math.floor(now() / MINUTE_MS)}`;
+    const dayKey = `day:${Math.floor(now() / DAY_MS)}`;
+
+    try {
+      if (!(await consume(store, minuteKey, perMinute, 120))) return reply({ error: 'rate_limited' }, 429);
+    } catch {
+      return reply({ error: 'limiter_unavailable' }, 503);
+    }
 
     let body;
     try {
@@ -84,6 +128,13 @@ export function createHandler({ fetchImpl = (...args) => fetch(...args), now = (
     const { modelImage, garmentImage, category } = body;
     if (!isImageRef(modelImage) || !isImageRef(garmentImage)) return reply({ error: 'invalid_image' }, 400);
     const fashnCategory = Object.hasOwn(CATEGORY_MAP, category) ? CATEGORY_MAP[category] : 'auto';
+
+    // Counted only for valid requests, and before the paid call, so a failed generation still counts.
+    try {
+      if (!(await consume(store, dayKey, perDay, 2 * 86_400))) return reply({ error: 'daily_limit_reached' }, 429);
+    } catch {
+      return reply({ error: 'limiter_unavailable' }, 503);
+    }
 
     let upstream;
     try {
@@ -140,7 +191,7 @@ export function createHandler({ fetchImpl = (...args) => fetch(...args), now = (
   /**
    * @param {Request} request
    * @param {Record<string, string | undefined>} env
-   * @param {{ clientIp?: string }} [context]
+   * @param {{ clientIp?: string, store?: { get(key: string): Promise<string | null>, put(key: string, value: string, options: { expirationTtl: number }): Promise<void> } }} [context]
    * @returns {Promise<Response>}
    */
   return async function handle(request, env = {}, context = {}) {
@@ -163,7 +214,7 @@ export function createHandler({ fetchImpl = (...args) => fetch(...args), now = (
       const apiKey = env.FASHN_API_KEY;
       if (!apiKey) return reply({ error: 'server_not_configured' }, 500);
 
-      if (isSubmit) return await submit(request, env, apiKey, context.clientIp, reply);
+      if (isSubmit) return await submit(request, env, apiKey, context, reply);
       return await status(statusMatch[1], apiKey, reply);
     } catch {
       // Never leak internals (or the key) in an error body.

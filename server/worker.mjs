@@ -8,6 +8,10 @@ const handle = createHandler();
 
 export default {
   fetch(request, env) {
-    return handle(request, env, { clientIp: request.headers.get('cf-connecting-ip') ?? undefined });
+    // TRYON_LIMITS is the KV namespace holding the usage counters (see wrangler.toml).
+    return handle(request, env, {
+      clientIp: request.headers.get('cf-connecting-ip') ?? undefined,
+      store: env.TRYON_LIMITS,
+    });
   },
 };

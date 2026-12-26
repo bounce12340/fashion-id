@@ -49,7 +49,7 @@ jobs:
           node-version: 22
 
       - name: Test proxy
-        run: node --test handler.test.mjs
+        run: node --test *.test.mjs
 
       # 公開 repo 的執行紀錄任何人都看得到，而 proxy 沒有身分驗證，所以先遮蔽它的網址。
       - name: Resolve and mask the Worker URL

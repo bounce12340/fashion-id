@@ -1,16 +1,35 @@
-# Cloudflare Worker config for the try-on proxy. Deploy by hand:  cd server && npx wrangler deploy
-# The API key is a secret, NOT a var:   npx wrangler secret put FASHN_API_KEY
+# 試穿 proxy 的 Cloudflare Worker 設定。手動部署：  cd server && npx wrangler deploy
+# API key 是 secret，不是 var：   npx wrangler secret put FASHN_API_KEY
 name = "fashion-id-tryon-proxy"
 main = "worker.mjs"
 compatibility_date = "2025-01-01"
 
 [vars]
 RATE_LIMIT_PER_MINUTE = "6"
-# Total try-ons per UTC day across all clients. Each one is a paid FASHN generation.
+# 每個 IP（IPv6 為 /64）每個 UTC 日可試穿的次數。
+PER_IP_DAILY_LIMIT = "20"
+# 全站每個 UTC 日可試穿的次數。每次都是一筆 FASHN 費用。
 DAILY_LIMIT = "100"
 
-# Usage counters shared by every isolate (see handler.mjs). The id is not a secret.
-# For another Cloudflare account:  npx wrangler kv namespace create fashion-id-tryon-limits
+# 用量計數。KV 是最終一致，並行時會超出上限，所以改用 Durable Object（SQLite 版在免費方案也能用）。
+[[durable_objects.bindings]]
+name = "USAGE_COUNTER"
+class_name = "UsageCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["UsageCounter"]
+
+# 使用者回報，見 handler.mjs。名稱沿用當初也存放計數時的命名。id 不是機密。
+# 換成其他 Cloudflare 帳號時：  npx wrangler kv namespace create fashion-id-tryon-limits
 [[kv_namespaces]]
 binding = "TRYON_LIMITS"
 id = "4d563aebc747430ea3b2fa7abb478731"
+
+[observability]
+enabled = true
+
+# 自動產生的 invocation log 含完整網址與 headers（包括 IP），所以只保留 handler 自己寫的紀錄。
+[observability.logs]
+enabled = true
+invocation_logs = false

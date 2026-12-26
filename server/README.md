@@ -49,15 +49,31 @@ Then point the app at it in `.env` — use your computer's LAN IP so a phone can
 EXPO_PUBLIC_TRYON_PROXY_URL=http://192.168.1.20:8787
 ```
 
-## Deploy (not done by this repo)
+## Deploy
 
-Cloudflare Workers example:
+Deployment is manual: pushing or merging never deploys.
+
+**GitHub Actions** — add these repository *secrets* (Settings → Secrets and variables → Actions → Secrets, not
+Variables), then run **Actions → Deploy try-on proxy → Run workflow** on `main`:
+
+| Secret | Value |
+| --- | --- |
+| `FASHN_API_KEY` | FASHN API key |
+| `CLOUDFLARE_API_TOKEN` | API token with Workers edit permission (the "Edit Cloudflare Workers" template), not the Global API Key |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account id |
+
+The workflow deploys the Worker, copies the key into its secrets and checks that FASHN accepts it (free of
+charge). It masks the Worker URL in the log, because the log is public and the proxy has no authentication.
+
+**From your computer**:
 
 ```bash
 cd server
-npx wrangler secret put FASHN_API_KEY
 npx wrangler deploy
+npx wrangler secret put FASHN_API_KEY
 ```
+
+Then set the Worker URL as `EXPO_PUBLIC_TRYON_PROXY_URL` in the EAS environments (see the root README).
 
 ## Before production
 

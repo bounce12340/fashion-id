@@ -1,0 +1,107 @@
+# 手動部署試穿 proxy（server/）到 Cloudflare Workers，並把 FASHN 金鑰同步成 Worker secret。
+# 只能手動觸發、只在 main 執行：repo 是公開的，不讓 push 或外部 PR 碰到 secrets。
+name: Deploy try-on proxy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-proxy
+  cancel-in-progress: false
+
+env:
+  WRANGLER_VERSION: 4.177.0
+  WRANGLER_SEND_METRICS: 'false'
+  WORKER_NAME: fashion-id-tryon-proxy
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: server
+    steps:
+      - name: Check required secrets
+        working-directory: .
+        env:
+          FASHN_API_KEY: ${{ secrets.FASHN_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=0
+          for name in FASHN_API_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::GitHub Actions secret $name 不存在或是空的（Settings → Secrets and variables → Actions → Secrets）"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test proxy
+        run: node --test handler.test.mjs
+
+      # 公開 repo 的執行紀錄任何人都看得到，而 proxy 沒有身分驗證，所以先遮蔽它的網址。
+      - name: Resolve and mask the Worker URL
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          subdomain=$(curl -sS --max-time 30 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
+            | jq -r '.result.subdomain // empty') || subdomain=''
+          if [ -z "$subdomain" ]; then
+            echo "::error::Cloudflare 拒絕存取。請確認 CLOUDFLARE_ACCOUNT_ID 正確，且 CLOUDFLARE_API_TOKEN 是 API Token（不是 Global API Key），具有 Workers 編輯權限。"
+            exit 1
+          fi
+          echo "::add-mask::$subdomain"
+          echo "PROXY_URL=https://$WORKER_NAME.$subdomain.workers.dev" >> "$GITHUB_ENV"
+
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "wrangler@$WRANGLER_VERSION" deploy
+
+      - name: Sync FASHN key to the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FASHN_API_KEY: ${{ secrets.FASHN_API_KEY }}
+        run: |
+          # 去掉貼上時常見的換行與空白，否則 Authorization header 會無效。
+          printf '%s' "$FASHN_API_KEY" | tr -d '[:space:]' \
+            | npx --yes "wrangler@$WRANGLER_VERSION" secret put FASHN_API_KEY
+
+      # 查詢一個不存在的試穿編號：不會產生圖片，也不會計費。
+      # FASHN 對有效金鑰回 404，對無效金鑰回 401。
+      - name: Verify the key through the proxy
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            body=$(curl -sS --max-time 20 "$PROXY_URL/v1/tryon/deploy-check") || body=''
+            upstream=$(jq -r '.upstreamStatus // empty' <<<"$body" 2>/dev/null) || upstream=''
+            if [ "$upstream" = 404 ]; then
+              echo "proxy 已部署，FASHN 接受這把金鑰。"
+              exit 0
+            fi
+            # 新 secret 需要幾秒才會套用到所有節點，所以任何其他結果都先重試。
+            echo "第 $attempt 次檢查尚未通過：${body:-沒有回應}"
+            sleep 5
+          done
+          if [ "$upstream" = 401 ]; then
+            echo "::error::FASHN 拒絕這把金鑰（401）。請確認 GitHub secret FASHN_API_KEY 的內容。"
+          else
+            echo "::error::proxy 檢查沒有通過，請看上方的回應內容。"
+          fi
+          exit 1

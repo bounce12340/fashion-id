@@ -31,7 +31,7 @@ curl http://localhost:8787/health           # {"ok":true}
 EXPO_PUBLIC_TRYON_PROXY_URL=http://192.168.1.20:8787
 ```
 
-Proxy 的 API、Cloudflare Worker 部署範例與上線前待辦見 [`server/README.md`](server/README.md)。本 repo 不會自動部署任何東西。
+Proxy 的 API、Cloudflare Worker 部署方式與上線前待辦見 [`server/README.md`](server/README.md)。部署只能手動觸發，push 或合併不會自動部署。
 
 ## 環境變數
 
@@ -159,7 +159,7 @@ npx eas-cli submit --platform ios --profile production  # 上傳到 App Store Co
 需要 owner 決定或後續處理的事項：
 
 1. **Proxy 沒有身分驗證**：任何知道 URL 的人都能消耗 FASHN 額度。目前以用量上限控制花費：每 IP 每分鐘限流加全站每日上限，計數存在 Cloudflare KV（併發時可能略為超出）；另請在 FASHN 後台設花費上限。真正的 client 驗證（帳號系統、App Attest / Play Integrity）尚未實作。
-2. **Proxy 尚未部署**：平台已決定用 Cloudflare Workers（見 `server/README.md`）。仍需由 owner 登入部署、設定 secret，並把正式 HTTPS URL 設成 EAS build 的 `EXPO_PUBLIC_TRYON_PROXY_URL`。
+2. **Proxy 正式網址尚未設進 App**：Worker 用 GitHub Actions 的「Deploy try-on proxy」手動部署並同步 FASHN 金鑰（見 `server/README.md`）。部署後仍需由 owner 把正式 HTTPS URL 設成 EAS build 的 `EXPO_PUBLIC_TRYON_PROXY_URL`。
 3. **金鑰輪替**：舊版曾把金鑰放在 `EXPO_PUBLIC_FASHN_API_KEY`，凡是用過的金鑰都應視為外洩並輪替。
 4. **商品「連結」其實需要是圖片網址**：FASHN 的 `garment_image` 需要圖片；貼上商品頁網址（Amazon/Zara 頁面）目前會原樣轉送，多半會失敗。要支援商品頁需在 proxy 端擷取商品圖（另一個功能）。
 5. **未在實機驗證**：本次驗證為 typecheck、單元測試與 `expo export` bundling；選圖、存相簿、分享、檔案搬移等原生流程尚未在 iOS/Android 實機或模擬器上跑過。

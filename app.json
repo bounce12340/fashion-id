@@ -46,7 +46,8 @@
           "photosPermission": "Fashion ID needs access to save try-on results to your photo library.",
           "savePhotosPermission": "Fashion ID saves try-on results to your photo library."
         }
-      ]
+      ],
+      "expo-localization"
     ]
   }
 }

@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(26,26,26,0.6)', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 48 },
   card: { flexGrow: 0, backgroundColor: Colors.ivory, borderRadius: 8 },
   content: { padding: 24 },
-  brand: { fontSize: 10, letterSpacing: 4, fontWeight: '700', color: Colors.gold, marginBottom: 12 },
+  brand: { fontSize: 10, letterSpacing: 4, fontWeight: '700', color: Colors.goldText, marginBottom: 12 },
   title: { fontSize: 22, fontWeight: '300', color: Colors.black, marginBottom: 12 },
   body: { fontSize: 14, color: Colors.medGray, lineHeight: 21, marginBottom: 24 },
   privacyBtn: { alignSelf: 'flex-start', marginTop: -8, marginBottom: 24 },

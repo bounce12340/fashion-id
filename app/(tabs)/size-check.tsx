@@ -66,7 +66,7 @@ export default function SizeCheckScreen() {
         <Text style={styles.pageTitle}>{t.size_title}</Text>
         <Text style={styles.subtitle}>{t.size_subtitle}</Text>
 
-        <Text style={styles.label}>{t.size_chart}</Text>
+        <Text style={styles.label}>{t.size_chart} ({unit})</Text>
         <View style={styles.chartPicker}>
           <ChartChip label={t.size_standardName} selected={!customChart} onPress={() => setChartId(null)} />
           {customCharts.map((custom) => (
@@ -85,9 +85,9 @@ export default function SizeCheckScreen() {
           {resolveChart(chart, unit).map((row, index) => (
             <View key={index} style={styles.chartRow}>
               <Text style={[styles.chartCell, styles.chartSizeLabel]}>{row.size}</Text>
-              <Text style={styles.chartCell}>{row.bust ? formatSizeRange(row.bust, unit) : '—'}</Text>
-              <Text style={styles.chartCell}>{row.waist ? formatSizeRange(row.waist, unit) : '—'}</Text>
-              <Text style={styles.chartCell}>{row.hips ? formatSizeRange(row.hips, unit) : '—'}</Text>
+              <Text style={styles.chartCell}>{row.bust ? formatSizeRange(row.bust) : '—'}</Text>
+              <Text style={styles.chartCell}>{row.waist ? formatSizeRange(row.waist) : '—'}</Text>
+              <Text style={styles.chartCell}>{row.hips ? formatSizeRange(row.hips) : '—'}</Text>
             </View>
           ))}
         </View>
@@ -210,13 +210,13 @@ const styles = StyleSheet.create({
   chartsFailed: { fontSize: 12, color: Colors.error, marginBottom: 12 },
   chartTable: { backgroundColor: Colors.white, borderRadius: 8, overflow: 'hidden', marginBottom: 20 },
   chartRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Colors.lightGray },
-  chartCell: { flex: 1, padding: 10, fontSize: 12, color: Colors.black, textAlign: 'center' },
+  chartCell: { flex: 1, paddingVertical: 10, paddingHorizontal: 4, fontSize: 12, color: Colors.black, textAlign: 'center' },
   chartHeader: { fontWeight: '700', color: Colors.medGray, fontSize: 10, backgroundColor: Colors.lightGray },
-  chartSizeLabel: { fontWeight: '700', color: Colors.gold },
+  chartSizeLabel: { fontWeight: '700', color: Colors.goldText },
   checkBtn: { backgroundColor: Colors.black, padding: 16, borderRadius: 2, alignItems: 'center', marginBottom: 20 },
   checkBtnText: { color: Colors.white, fontSize: 14, fontWeight: '600', letterSpacing: 1 },
   resultBox: { backgroundColor: Colors.white, borderRadius: 8, padding: 20, marginBottom: 20 },
-  resultLabel: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.gold, marginBottom: 8 },
+  resultLabel: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.goldText, marginBottom: 8 },
   resultSize: { fontSize: 48, fontWeight: '300', color: Colors.black, marginBottom: 8 },
   outOfChart: { fontSize: 13, color: Colors.error, lineHeight: 20, marginBottom: 8 },
   resultNote: { fontSize: 13, color: Colors.medGray, lineHeight: 20, marginBottom: 4 },

@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   comment: { borderWidth: 1, borderColor: Colors.lightGray, backgroundColor: Colors.white, borderRadius: 4, padding: 12, minHeight: 80, fontSize: 14, color: Colors.black, textAlignVertical: 'top', marginTop: 8, marginBottom: 16 },
   error: { fontSize: 13, color: Colors.error, marginBottom: 12 },
   submitBtn: { backgroundColor: Colors.black, padding: 16, borderRadius: 2, alignItems: 'center' },
-  submitBtnDisabled: { backgroundColor: Colors.medGray },
+  submitBtnDisabled: { backgroundColor: Colors.disabled },
   submitText: { color: Colors.white, fontSize: 14, fontWeight: '600', letterSpacing: 1 },
   cancelBtn: { padding: 16, alignItems: 'center' },
   cancelText: { color: Colors.medGray, fontSize: 13 },

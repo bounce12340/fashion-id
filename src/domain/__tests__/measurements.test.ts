@@ -28,8 +28,8 @@ describe('unit conversion', () => {
   });
 
   it('formats with at most one decimal', () => {
-    expect(formatMeasurement(36, 'in')).toBe('36in');
-    expect(formatMeasurement(91.44, 'cm')).toBe('91.4cm');
+    expect(formatMeasurement(36, 'in')).toBe('36 in');
+    expect(formatMeasurement(91.44, 'cm')).toBe('91.4 cm');
   });
 });
 

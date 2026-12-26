@@ -47,15 +47,15 @@ export default function CreatedScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.ivory },
   container: { flexGrow: 1, padding: 28, alignItems: 'center', justifyContent: 'center' },
-  congrats: { fontSize: 14, color: Colors.gold, fontWeight: '700', letterSpacing: 2, marginBottom: 8 },
+  congrats: { fontSize: 14, color: Colors.goldText, fontWeight: '700', letterSpacing: 2, marginBottom: 8 },
   title: { fontSize: 32, fontWeight: '300', color: Colors.black, textAlign: 'center', lineHeight: 40, marginBottom: 40 },
   idCard: { width: 280, backgroundColor: Colors.black, borderRadius: 12, padding: 28, alignItems: 'center', marginBottom: 32, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16 },
   cardBrand: { color: Colors.gold, fontSize: 11, letterSpacing: 4, fontWeight: '700', marginBottom: 24 },
   silhouette: { width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(255,255,255,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
   silhouetteEmoji: { fontSize: 40 },
   cardId: { color: Colors.white, fontSize: 22, fontWeight: '600', letterSpacing: 3, marginBottom: 8 },
-  cardSub: { color: Colors.medGray, fontSize: 11, letterSpacing: 2 },
+  cardSub: { color: Colors.mutedOnBlack, fontSize: 11, letterSpacing: 2 },
   description: { fontSize: 14, color: Colors.medGray, textAlign: 'center', lineHeight: 22, marginBottom: 40, paddingHorizontal: 8 },
   startBtn: { backgroundColor: Colors.gold, paddingVertical: 16, paddingHorizontal: 40, borderRadius: 2 },
-  startBtnText: { color: Colors.white, fontSize: 14, fontWeight: '700', letterSpacing: 1 },
+  startBtnText: { color: Colors.black, fontSize: 14, fontWeight: '700', letterSpacing: 1 },
 });

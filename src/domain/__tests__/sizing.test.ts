@@ -151,7 +151,8 @@ describe('scoreSize', () => {
 
 describe('formatSizeRange', () => {
   it('formats ranges that are already in the shown unit', () => {
-    expect(formatSizeRange({ min: 33.5, max: 35.5 }, 'in')).toBe('33.5–35.5"');
+    expect(formatSizeRange({ min: 33.5, max: 35.5 }, 'in')).toBe('33.5–35.5 in');
     expect(formatSizeRange({ min: 85, max: 90 }, 'cm')).toBe('85–90 cm');
+    expect(formatSizeRange({ min: 85, max: 90 })).toBe('85–90');
   });
 });

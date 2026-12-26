@@ -89,7 +89,7 @@ describe('設定', () => {
 
     await tap(t.meas_save);
     await tap(t.common_close);
-    await see('40in');
+    await see('40 in');
   });
 });
 

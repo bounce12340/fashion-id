@@ -53,5 +53,5 @@ const styles = StyleSheet.create({
   qrBox: { backgroundColor: Colors.white, padding: 12, borderRadius: 8, marginBottom: 20 },
   cardId: { color: Colors.white, fontSize: 22, fontWeight: '600', letterSpacing: 3 },
   shareBtn: { alignSelf: 'stretch', backgroundColor: Colors.gold, padding: 16, alignItems: 'center', borderRadius: 2 },
-  shareBtnText: { color: Colors.white, fontSize: 14, fontWeight: '700', letterSpacing: 1 },
+  shareBtnText: { color: Colors.black, fontSize: 14, fontWeight: '700', letterSpacing: 1 },
 });

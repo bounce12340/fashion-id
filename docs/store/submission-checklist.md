@@ -81,7 +81,7 @@ Contact for review: 【待填：name, phone, email】
 - [ ] Data safety：[privacy-disclosures.md](privacy-disclosures.md)
 - [ ] [AI 生成內容政策](https://support.google.com/googleplay/android-developer/answer/14094294)：App 內要能回報不當結果
 - [ ] 內容分級、目標對象年齡、廣告聲明（無廣告）
-- [ ] 商店圖示 512×512（由 `assets/source/mark.svg` 輸出）與主題圖片 1024×500【待填：主題圖片尚未製作】
+- [ ] 上傳商店圖示 [`google-play-icon.png`](images/google-play-icon.png)（512×512）與主題圖片 [`google-play-feature.png`](images/google-play-feature.png)（1024×500）
 
 ### Android 權限
 

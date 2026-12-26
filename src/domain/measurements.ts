@@ -21,7 +21,7 @@ export function roundTo(value: number, decimals = 1): number {
 
 /** "36in", "91.5cm" — at most one decimal. */
 export function formatMeasurement(value: number, unit: Unit): string {
-  return `${roundTo(value)}${unit}`;
+  return `${roundTo(value)} ${unit}`;
 }
 
 export const MEASUREMENT_FIELDS = ['bust', 'waist', 'hips', 'height', 'shoulderWidth', 'armLength'] as const;

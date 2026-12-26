@@ -138,6 +138,7 @@ export function SizeChartForm({ initial, defaultUnit, onDirtyChange, onSubmit }:
               <View key={dimension}>
                 <RangeInput
                   label={fitDimensionLabel(t, dimension)}
+                  rowName={`${t.charts_size} ${row.size || index + 1}`}
                   dimension={dimension}
                   row={row}
                   onChange={(next) => updateRow(index, () => next)}
@@ -175,8 +176,10 @@ export function SizeChartForm({ initial, defaultUnit, onDirtyChange, onSubmit }:
   );
 }
 
-function RangeInput({ label, dimension, row, onChange }: {
+function RangeInput({ label, rowName, dimension, row, onChange }: {
   label: string;
+  /** Tells screen reader users which size the field belongs to. */
+  rowName: string;
   dimension: FitDimension;
   row: SizeChartFormRow;
   onChange: (row: SizeChartFormRow) => void;
@@ -191,7 +194,7 @@ function RangeInput({ label, dimension, row, onChange }: {
       }
       placeholder={placeholder}
       placeholderTextColor={Colors.medGray}
-      accessibilityLabel={`${label} ${placeholder}`}
+      accessibilityLabel={`${rowName} ${label} ${placeholder}`}
       keyboardType="decimal-pad"
     />
   );
@@ -228,6 +231,6 @@ const styles = StyleSheet.create({
   error: { fontSize: 12, color: Colors.error, marginTop: 4 },
   summary: { textAlign: 'center', marginBottom: 12 },
   saveBtn: { backgroundColor: Colors.black, padding: 16, borderRadius: 2, alignItems: 'center', marginTop: 8 },
-  saveBtnDisabled: { backgroundColor: Colors.medGray },
+  saveBtnDisabled: { backgroundColor: Colors.disabled },
   saveBtnText: { color: Colors.white, fontSize: 14, fontWeight: '600', letterSpacing: 1 },
 });

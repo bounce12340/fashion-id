@@ -51,6 +51,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 16 },
   side: { minWidth: 56 },
   right: { alignItems: 'flex-end' },
-  title: { flex: 1, textAlign: 'center', fontSize: 12, letterSpacing: 3, fontWeight: '700', color: Colors.black },
+  title: { flex: 1, textAlign: 'center', fontSize: 12, letterSpacing: 3, fontWeight: '700', textTransform: 'uppercase', color: Colors.black },
   action: { fontSize: 14, color: Colors.medGray },
 });

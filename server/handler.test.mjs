@@ -522,3 +522,60 @@ test('記憶體計數器滿了只淘汰最久沒寫入的項目，全站每日�
   }
   assert.equal(accepted, 6000);
 });
+
+const REQUEST_ID = '0b7c1f0e-5a53-4f0e-9d5e-1b1f6f0a7c11';
+const lookUp = (id) => new Request(`http://proxy.test/v1/submissions/${id}`);
+
+test('同一個 requestId 同時送出多次也只付費一次，而且不重複計次', async () => {
+  let paid = 0;
+  let answer;
+  const answered = new Promise((resolve) => { answer = resolve; });
+  const handle = createHandler({ fetchImpl: async () => { paid += 1; await answered; return jsonResponse({ id: 'job-9' }); } });
+  const env = { ...LOOSE, DAILY_LIMIT: '1' };
+  const first = handle(post({ ...VALID, requestId: REQUEST_ID }), env);
+  const second = await handle(post({ ...VALID, requestId: REQUEST_ID }), env);
+  assert.equal(second.status, 409);
+  assert.deepEqual(await second.json(), { error: 'submission_pending' });
+  assert.deepEqual(await (await handle(lookUp(REQUEST_ID), env)).json(), { status: 'pending' });
+
+  answer();
+  assert.deepEqual(await (await first).json(), { id: 'job-9' });
+  const again = await handle(post({ ...VALID, requestId: REQUEST_ID }), env);
+  assert.equal(again.status, 202);
+  assert.deepEqual(await again.json(), { id: 'job-9' });
+  assert.deepEqual(await (await handle(lookUp(REQUEST_ID), env)).json(), { status: 'accepted', id: 'job-9' });
+  assert.equal(paid, 1);
+});
+
+test('被上限擋下或 FASHN 拒絕的 requestId 不留登記，可以重送', async () => {
+  const handle = createHandler(fakeFetch(jsonResponse({ error: 'x' }, 500), jsonResponse({ id: 'job-1' })));
+  const send = (env) => handle(post({ ...VALID, requestId: REQUEST_ID }), env);
+  assert.equal((await send(LOOSE)).status, 502);
+  const unknown = await handle(lookUp(REQUEST_ID), LOOSE);
+  assert.equal(unknown.status, 404);
+  assert.deepEqual(await unknown.json(), { error: 'unknown_submission' });
+  assert.equal((await send({ ...LOOSE, DAILY_LIMIT: '1' })).status, 429);
+  assert.equal((await send(LOOSE)).status, 202);
+});
+
+test('requestId 太短或格式不對就拒絕，不付費', async () => {
+  const { fetchImpl, calls } = fakeFetch();
+  const handle = createHandler({ fetchImpl });
+  for (const requestId of ['abc', 5, {}, `${REQUEST_ID}/../x`, 'a'.repeat(65)]) {
+    const res = await handle(post({ ...VALID, requestId }), LOOSE);
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error: 'invalid_request_id' });
+  }
+  assert.equal((await handle(lookUp('abc'), LOOSE)).status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test('登記簿故障時不付費；付費後才故障則照常回傳編號', async () => {
+  const { fetchImpl, calls } = fakeFetch(jsonResponse({ id: 'job-1' }));
+  const down = async () => { throw new Error('durable object down'); };
+  const send = (submissions) => createHandler({ fetchImpl })(post({ ...VALID, requestId: REQUEST_ID }), LOOSE, { submissions });
+  assert.equal((await send({ claim: down })).status, 503);
+  assert.equal(calls.length, 0);
+  assert.equal((await send({ claim: async () => null, settle: down })).status, 202);
+  assert.deepEqual(logs().at(-1), { code: 'submission_not_settled' });
+});

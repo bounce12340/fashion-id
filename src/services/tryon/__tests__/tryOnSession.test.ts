@@ -24,6 +24,7 @@ function setup(clientOverrides: Partial<TryOnClient> = {}, pendingJob: PendingTr
   const client = {
     configured: true,
     submit: jest.fn(async () => 'job-1'),
+    findSubmission: jest.fn(async (): Promise<string | null> => null),
     waitForResult: jest.fn(async () => OUTPUT),
     run: jest.fn(),
     report: jest.fn(),
@@ -40,7 +41,7 @@ function setup(clientOverrides: Partial<TryOnClient> = {}, pendingJob: PendingTr
     })),
   };
   const session = createTryOnSession({
-    client, pending, history, prepareImage: async (uri) => `data:image/jpeg;base64,${uri}`, now: () => 5,
+    client, pending, history, prepareImage: async (uri) => `data:image/jpeg;base64,${uri}`, now: () => 5, createRequestId: () => 'request-1',
   });
   return { session, client, pending, history, store };
 }
@@ -54,10 +55,10 @@ describe('run', () => {
     const running = session.run(INPUT);
     await flush();
     expect(client.submit).toHaveBeenCalledWith(
-      { modelImage: 'data:image/jpeg;base64,file:///me.heic', garmentImage: PAGE, category: 'dresses' },
+      { requestId: 'request-1', modelImage: 'data:image/jpeg;base64,file:///me.heic', garmentImage: PAGE, category: 'dresses' },
       expect.anything(),
     );
-    expect(store.pending).toEqual({ id: 'job-1', startedAt: 5, shopUrl: PAGE });
+    expect(store.pending).toEqual({ requestId: 'request-1', id: 'job-1', startedAt: 5, shopUrl: PAGE });
     job.resolve(OUTPUT);
     await expect(running).resolves.toEqual({
       id: 'job-1', createdAt: 5, shopUrl: PAGE, savedToHistory: true, imageUri: 'file:///docs/tryon-history/tryon-5.png',
@@ -110,6 +111,35 @@ describe('run', () => {
     expect(store.pending !== null).toBe(kept);
   });
 
+  describe('when the submit is not answered', () => {
+    const submit = async () => { throw new TryOnError('unconfirmed'); };
+
+    it('has stored the request beforehand and continues with the job the server started', async () => {
+      const { session, pending } = setup({ submit, findSubmission: async () => 'job-7' });
+      await expect(session.run(INPUT)).resolves.toMatchObject({ id: 'job-7' });
+      expect(pending.save.mock.calls.map(([job]) => job.id)).toEqual([null, 'job-7']);
+    });
+
+    it('reports a plain network error when the server never started it', async () => {
+      const { session, store } = setup({ submit, findSubmission: async () => null });
+      await expect(session.run(INPUT)).rejects.toMatchObject({ code: 'network' });
+      expect(store.pending).toBeNull();
+    });
+
+    it('keeps the request for later when the server cannot be asked', async () => {
+      const { session, store } = setup({ submit, findSubmission: submit });
+      await expect(session.run(INPUT)).rejects.toMatchObject({ code: 'unconfirmed' });
+      expect(store.pending).toMatchObject({ requestId: 'request-1', id: null });
+    });
+  });
+
+  it('forgets the request when the server rejects it', async () => {
+    const { session, client, store } = setup({ submit: async () => { throw new TryOnError('daily_limit', undefined, true); } });
+    await expect(session.run(INPUT)).rejects.toMatchObject({ code: 'daily_limit' });
+    expect(client.findSubmission).not.toHaveBeenCalled();
+    expect(store.pending).toBeNull();
+  });
+
   it('rejects with not_configured without touching the photos', async () => {
     const { session, client } = setup({ configured: false });
     await expect(session.run(INPUT)).rejects.toMatchObject({ code: 'not_configured' });
@@ -118,7 +148,7 @@ describe('run', () => {
 });
 
 describe('resume', () => {
-  const JOB: PendingTryOn = { id: 'old', startedAt: 1, shopUrl: null };
+  const JOB: PendingTryOn = { requestId: 'request-0', id: 'old', startedAt: 1, shopUrl: null };
 
   it('continues a stored job without paying again', async () => {
     const { session, client, store } = setup({}, JOB);
@@ -126,6 +156,27 @@ describe('resume', () => {
     expect(client.waitForResult).toHaveBeenCalledWith('old', expect.objectContaining({ checkNow: true }));
     expect(client.submit).not.toHaveBeenCalled();
     expect(store.pending).toBeNull();
+  });
+
+  it('looks up a try-on whose submit was never answered', async () => {
+    const { session, client } = setup({ findSubmission: jest.fn(async () => 'found') }, { ...JOB, id: null });
+    await expect(session.resume()).resolves.toMatchObject({ id: 'found' });
+    expect(client.findSubmission).toHaveBeenCalledWith('request-0', expect.anything());
+    expect(client.submit).not.toHaveBeenCalled();
+  });
+
+  it('forgets a try-on that never reached the server', async () => {
+    const { session, client, store } = setup({}, { ...JOB, id: null });
+    await expect(session.resume()).resolves.toBeNull();
+    expect(client.waitForResult).not.toHaveBeenCalled();
+    expect(store.pending).toBeNull();
+  });
+
+  it('keeps an unanswered try-on while the server cannot be asked', async () => {
+    const findSubmission = async () => { throw new TryOnError('unconfirmed'); };
+    const { session, store } = setup({ findSubmission }, { ...JOB, id: null });
+    await expect(session.resume()).rejects.toMatchObject({ code: 'unconfirmed' });
+    expect(store.pending).toEqual({ ...JOB, id: null });
   });
 
   it('follows the running try-on instead of polling twice', async () => {

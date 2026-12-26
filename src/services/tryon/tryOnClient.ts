@@ -5,7 +5,8 @@ import { isHttpsUrl } from '@/domain/url';
 /**
  * Client for the try-on proxy (server/). It never talks to FASHN directly and never sees an API key.
  *
- *   POST {baseUrl}/v1/tryon        { modelImage, garmentImage, category } -> { id }
+ *   POST {baseUrl}/v1/tryon        { modelImage, garmentImage, category, requestId } -> { id }
+ *   GET  {baseUrl}/v1/submissions/{requestId} -> { status: 'pending' } | { status: 'accepted', id }, or 404 unknown_submission
  *   GET  {baseUrl}/v1/tryon/{id}   -> { status: 'pending' | 'completed' | 'failed', output?: string[], error?: string }
  *   POST {baseUrl}/v1/reports      { id?, reason, comment? } -> { ok: true }
  *
@@ -13,6 +14,8 @@ import { isHttpsUrl } from '@/domain/url';
  */
 
 export interface TryOnRequest {
+  /** Random and unique per try-on. The proxy pays at most once for it, and `findSubmission` looks it up. */
+  requestId: string;
   /** `data:image/...;base64,...` or an https URL. */
   modelImage: string;
   /** `data:image/...;base64,...`, or the https URL of an image or a product page. */
@@ -51,9 +54,15 @@ export interface TryOnClient {
   readonly configured: boolean;
   /**
    * Starts a (paid) generation and resolves with its job id. Never retried.
-   * Rejects with 'unconfirmed' when no answer arrives, because the job may have been accepted anyway.
+   * Rejects with 'unconfirmed' when no usable answer arrives, because the job may have been accepted
+   * anyway; `findSubmission` then tells.
    */
   submit(request: TryOnRequest, options?: { signal?: AbortSignal }): Promise<string>;
+  /**
+   * Finds out what became of an unconfirmed submit: its job id, or null when the server never started it
+   * (nothing was paid). Rejects with 'unconfirmed' while that cannot be determined.
+   */
+  findSubmission(requestId: string, options?: { signal?: AbortSignal }): Promise<string | null>;
   /**
    * Polls a job until it is done and resolves with the https URL of the generated image.
    * `checkNow` skips the first pause (resuming a job that is probably finished).
@@ -118,6 +127,14 @@ export function withTimeout<T>(
   });
 }
 
+const MAX_SUBMISSION_CHECKS = 5;
+
+/** No answer, or an answer that did not come from the proxy itself: the request may have got through. */
+function mayHaveBeenAccepted(error: TryOnError): boolean {
+  if (error.code === 'network' || error.code === 'timeout' || error.code === 'invalid_response') return true;
+  return error.code === 'server' && error.transient && error.proxyError === undefined;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -179,13 +196,32 @@ export function createTryOnClient(options: TryOnClientOptions): TryOnClient {
       { method: 'POST', body: JSON.stringify(request), timeoutMs: submitTimeoutMs },
       signal,
     ).catch((error: unknown) => {
-      if (isTryOnError(error) && (error.code === 'network' || error.code === 'timeout')) {
-        throw new TryOnError('unconfirmed', error.message);
-      }
-      throw error;
+      throw isTryOnError(error) && mayHaveBeenAccepted(error) ? new TryOnError('unconfirmed', error.message) : error;
     });
-    if (typeof submitted.id !== 'string' || submitted.id === '') throw new TryOnError('invalid_response', 'missing job id');
+    if (typeof submitted.id !== 'string' || submitted.id === '') throw new TryOnError('unconfirmed', 'missing job id');
     return submitted.id;
+  }
+
+  async function findSubmission(requestId: string, { signal }: { signal?: AbortSignal } = {}): Promise<string | null> {
+    let unknownAnswers = 0;
+    for (let check = 0; check < MAX_SUBMISSION_CHECKS; check++) {
+      if (check > 0) await sleep(pollIntervalMs, signal);
+      try {
+        const found = await requestJson(
+          `/v1/submissions/${encodeURIComponent(requestId)}`,
+          { method: 'GET', timeoutMs: requestTimeoutMs },
+          signal,
+        );
+        unknownAnswers = 0;
+        if (found.status === 'accepted' && typeof found.id === 'string' && found.id !== '') return found.id;
+      } catch (error) {
+        if (!isTryOnError(error) || error.code === 'aborted') throw error;
+        // Asked twice: the submit may still have been on its way when the connection broke.
+        if (error.proxyError !== 'unknown_submission') unknownAnswers = 0;
+        else if (++unknownAnswers === 2) return null;
+      }
+    }
+    throw new TryOnError('unconfirmed');
   }
 
   async function waitForResult(
@@ -247,5 +283,5 @@ export function createTryOnClient(options: TryOnClientOptions): TryOnClient {
     });
   }
 
-  return { configured: Boolean(baseUrl), submit, waitForResult, run, report };
+  return { configured: Boolean(baseUrl), submit, findSubmission, waitForResult, run, report };
 }

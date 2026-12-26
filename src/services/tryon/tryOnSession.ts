@@ -32,6 +32,8 @@ export interface TryOnSessionDeps {
   client: TryOnClient;
   /** Local photo -> data URL. */
   prepareImage(uri: string): Promise<string>;
+  /** Random and unguessable: whoever knows it can look up the job. */
+  createRequestId(): string;
   pending: {
     save(pending: PendingTryOn): Promise<void>;
     load(): Promise<PendingTryOn | null>;
@@ -55,7 +57,7 @@ function canResumeAfter(error: unknown): boolean {
   return isTryOnError(error) && (error.transient || error.code === 'timeout');
 }
 
-export function createTryOnSession({ client, prepareImage, pending, history, now = Date.now }: TryOnSessionDeps): TryOnSession {
+export function createTryOnSession({ client, prepareImage, createRequestId, pending, history, now = Date.now }: TryOnSessionDeps): TryOnSession {
   let active: { controller: AbortController; promise: Promise<TryOnOutcome | null> } | null = null;
 
   /** Registers the work synchronously, so a second tap in the same frame already sees it. */
@@ -72,13 +74,17 @@ export function createTryOnSession({ client, prepareImage, pending, history, now
     if (signal.aborted) throw new TryOnError('aborted');
   }
 
-  async function finish(job: PendingTryOn, signal: AbortSignal, checkNow: boolean): Promise<TryOnOutcome> {
+  /** After a cancel the record is cleared by cancel() itself; it may already belong to a newer job. */
+  async function forget(signal: AbortSignal): Promise<void> {
+    if (!signal.aborted) await pending.clear().catch(() => undefined);
+  }
+
+  async function finish(job: PendingTryOn & { id: string }, signal: AbortSignal, checkNow: boolean): Promise<TryOnOutcome> {
     let url: string;
     try {
       url = await client.waitForResult(job.id, { signal, checkNow });
     } catch (error) {
-      // After a cancel the record is cleared by cancel() itself; it may already belong to a newer job.
-      if (!signal.aborted && !canResumeAfter(error)) await pending.clear().catch(() => undefined);
+      if (!canResumeAfter(error)) await forget(signal);
       throw error;
     }
 
@@ -97,6 +103,16 @@ export function createTryOnSession({ client, prepareImage, pending, history, now
     return outcome;
   }
 
+  /** Best effort: not being able to resume later is no reason to give up on a try-on. */
+  async function remember<T extends PendingTryOn>(job: T, signal: AbortSignal): Promise<T> {
+    await pending.save(job).catch(() => undefined);
+    if (signal.aborted) {
+      await pending.clear().catch(() => undefined);
+      throw new TryOnError('aborted');
+    }
+    return job;
+  }
+
   async function run(input: RunTryOnInput): Promise<TryOnOutcome> {
     if (active) {
       // A resume that finds nothing resolves with null; only then does this call start its own try-on.
@@ -111,19 +127,27 @@ export function createTryOnSession({ client, prepareImage, pending, history, now
       const garmentImage = garment.kind === 'url' ? garment.url.trim() : await prepareImage(garment.uri);
       throwIfAborted(signal);
 
-      const id = await client.submit({ modelImage, garmentImage, category: input.category }, { signal });
-      const job: PendingTryOn = {
-        id,
-        startedAt: now(),
-        shopUrl: garment.kind === 'url' ? shopUrlFor(garment.url) : null,
-      };
-      // Not being able to resume later is no reason to give up on a job that is already paid for.
-      await pending.save(job).catch(() => undefined);
-      if (signal.aborted) {
-        await pending.clear().catch(() => undefined);
-        throw new TryOnError('aborted');
+      const requestId = createRequestId();
+      const shopUrl = garment.kind === 'url' ? shopUrlFor(garment.url) : null;
+      // Before sending: if the app or the connection dies during the submit, the paid job can still be found.
+      const job = await remember({ requestId, id: null, startedAt: now(), shopUrl }, signal);
+
+      let id: string | null;
+      try {
+        id = await client
+          .submit({ requestId, modelImage, garmentImage, category: input.category }, { signal })
+          .catch((error: unknown) => {
+            if (isTryOnError(error) && error.code === 'unconfirmed') return client.findSubmission(requestId, { signal });
+            throw error;
+          });
+        // The server never got it, so nothing was paid and trying again is safe.
+        if (id === null) throw new TryOnError('network');
+      } catch (error) {
+        // Any other rejection means that no job exists.
+        if (!isTryOnError(error) || error.code !== 'unconfirmed') await forget(signal);
+        throw error;
       }
-      return finish(job, signal, false);
+      return finish(await remember({ ...job, id }, signal), signal, false);
     });
   }
 
@@ -136,7 +160,13 @@ export function createTryOnSession({ client, prepareImage, pending, history, now
         if (!client.configured) return null;
         const job = await pending.load();
         throwIfAborted(signal);
-        return job ? finish(job, signal, true) : null;
+        if (!job) return null;
+        const id = job.id ?? (await client.findSubmission(job.requestId, { signal }));
+        if (id === null) {
+          await pending.clear();
+          return null;
+        }
+        return finish(await remember({ ...job, id }, signal), signal, true);
       });
     },
 

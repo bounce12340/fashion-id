@@ -73,7 +73,7 @@ describe('deleteAccountData', () => {
   async function fill() {
     await saveProfile(PROFILE);
     await grantTryOnConsent();
-    await savePendingTryOn({ id: 'j', startedAt: Date.now(), shopUrl: null });
+    await savePendingTryOn({ requestId: 'r', id: 'j', startedAt: Date.now(), shopUrl: null });
     await saveTryOnHistoryEntries([{ id: 'j', fileName: 'a.png', createdAt: 1, shopUrl: null }]);
     await saveSizeChart(CHART);
     await saveLanguage('ja');
@@ -96,7 +96,7 @@ describe('deleteAccountData', () => {
 
 describe('pending try-on and consent', () => {
   it('removes an expired job', async () => {
-    await savePendingTryOn({ id: 'j', startedAt: 0, shopUrl: null });
+    await savePendingTryOn({ requestId: 'r', id: 'j', startedAt: 0, shopUrl: null });
     await expect(loadPendingTryOn(25 * 3_600_000)).resolves.toBeNull();
     expect(mockStore.size).toBe(0);
   });

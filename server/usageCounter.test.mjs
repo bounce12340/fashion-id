@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { consumeLimits, createMemoryLimiter, deleteExpired } from './usageCounter.mjs';
+import { claimSubmission, consumeLimits, createMemoryLimiter, deleteExpired, findSubmission, settleSubmission } from './usageCounter.mjs';
 
 const limit = (key, max, ttl = 60) => ({ key, limit: max, ttl, code: `${key}_reached` });
 
@@ -42,5 +42,17 @@ test('清除只刪過期的計數，並回報是否還有剩', () => {
   assert.equal(deleteExpired(storage, 60_000), true);
   assert.deepEqual([...storage.data.keys()], ['day']);
   assert.equal(deleteExpired(storage, 3_600_000), false);
+  assert.equal(storage.data.size, 0);
+});
+
+test('登記中的付費請求兩分鐘後失效，成立的保留一天', () => {
+  const storage = mapStorage();
+  assert.equal(claimSubmission(storage, 'r', 0), null);
+  assert.deepEqual(claimSubmission(storage, 'r', 119_999), { jobId: null });
+  assert.equal(findSubmission(storage, 'r', 120_000), null);
+
+  settleSubmission(storage, 'r', 'job-1', 0);
+  assert.deepEqual(findSubmission(storage, 'r', 86_399_999), { jobId: 'job-1' });
+  assert.equal(deleteExpired(storage, 86_400_000), false);
   assert.equal(storage.data.size, 0);
 });

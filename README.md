@@ -127,7 +127,7 @@ Proxy 的 API、錯誤碼、用量上限與部署方式見 [`server/README.md`](
 | `src/ui` | `domain`、`i18n`、`theme`、`state`、`services` | 直接使用 IO SDK |
 | `app/` | 以上全部 | 直接使用 IO SDK，或直接呼叫 `fetch()` |
 
-IO SDK 指 AsyncStorage、`expo-file-system`、`expo-media-library`、`expo-sharing`、`expo-clipboard`、`expo-image-picker`、`expo-image-manipulator`、`expo-localization`。另外，`process.env` 只能出現在 `src/config/env.ts`；client 程式碼中不得出現 `EXPO_PUBLIC_*KEY/SECRET/TOKEN` 或 `api.fashn.ai`。
+IO SDK 指 AsyncStorage、`expo-file-system`、`expo-media-library`、`expo-sharing`、`expo-clipboard`、`expo-image-picker`、`expo-image-manipulator`、`expo-localization`、`expo-crypto`。另外，`process.env` 只能出現在 `src/config/env.ts`；client 程式碼中不得出現 `EXPO_PUBLIC_*KEY/SECRET/TOKEN` 或 `api.fashn.ai`。
 
 ### 設計原則
 
@@ -142,7 +142,7 @@ IO SDK 指 AsyncStorage、`expo-file-system`、`expo-media-library`、`expo-shar
 - **流程**：畫面 → `tryOnSession`（縮圖並轉成 data URL）→ proxy `POST /v1/tryon` → 每 3 秒查詢 `GET /v1/tryon/:id`，最多等 3 分鐘，容忍連續 3 次暫時性錯誤。
 - **上傳的圖片**：長邊縮到 1600 px 以內，轉成 JPEG（品質 0.85）。來源是 PNG、WebP 或 GIF 時保留為 PNG，去背的服裝照片才不會變成黑底；PNG 太大時仍改用 JPEG。
 - **衣服來源**：可以是照片、圖片網址或**商品頁網址**；商品頁由 proxy 擷取商品圖。阻擋自動存取的商店會失敗，App 會請使用者改用照片。只有來源是商品頁時，結果才有「購買」按鈕。
-- **不重複扣款**：連點只會送出一次。工作編號在送出後立即存下，所以 App 被關掉、斷線或逾時後，重新開啟或回到前景會接續同一個工作（保留 24 小時）。有未完成的工作時，要先捨棄才能開始新的。
+- **不重複扣款**：連點只會送出一次。送出前先存下隨機的 `requestId`，proxy 對同一個 `requestId` 只付費一次，也能用它查回工作編號。所以即使在送出的瞬間斷線或 App 被關掉，重新開啟或回到前景仍會接續同一個工作（保留 24 小時）。有未完成的工作時，要先捨棄才能開始新的。
 - **送出後沒有回應**：proxy 可能已經收下並計費，但 App 沒拿到工作編號，無法接續。App 會說明這次可能已經計入，不會自動重送。
 - **同意**：第一次試穿前說明照片會經由 proxy 交給第三方 FASHN，同意後才送出。同意紀錄有版本號，揭露內容改變時提高版本就會重新詢問；可在設定頁撤回。
 - **結果**：標示為 AI 生成，可存相簿、分享、回報。回報只送出試穿編號、原因與意見。
@@ -192,6 +192,8 @@ IO SDK 指 AsyncStorage、`expo-file-system`、`expo-media-library`、`expo-shar
 | --- | --- |
 | `expo-file-system` | 把照片從會被系統清除的快取搬到 document 目錄、存放試穿紀錄、刪除帳號時清除檔案。 |
 | `expo-image-manipulator` | 上傳前縮圖並重新編碼成 JPEG 或 PNG。手機原圖可能超過 proxy 的 15 MB 上限，也可能是 proxy 不接受的 HEIC。 |
+| `expo-crypto` | 產生無法猜測的 `requestId`；React Native 沒有內建 `crypto.randomUUID`。 |
+| `expo-system-ui` | Android 要有它，`app.json` 的 `userInterfaceStyle: light` 才會生效。 |
 | `expo-localization` | 第一次啟動時跟隨裝置語言，並讓 iOS 與 Android 的系統設定列出 App 支援的語言。 |
 | `expo-clipboard` | 設定頁的「複製 ID」。 |
 | `react-dom`（固定 `19.1.0`） | App 沒有直接使用。`expo-router` 等套件的 optional peer 會讓 npm 解析到 19.2.x，與 SDK 54 的 `react@19.1.0` 衝突，造成 `npm ci` 失敗。 |
@@ -241,7 +243,7 @@ npx eas-cli submit --platform android --profile production  # 第二版以後才
 
 ### 圖示
 
-原始檔是 `assets/source/*.svg`，修改後用 `scripts/render-icons.cjs` 重新輸出（用法寫在檔案開頭）。
+原始檔是 `assets/source/*.svg`，修改後用 `scripts/render-icons.cjs` 重新輸出（用法寫在檔案開頭）。Google Play 的商店圖也由它輸出到 `docs/store/images/`。
 
 ## 尚未完成
 
@@ -250,7 +252,7 @@ npx eas-cli submit --platform android --profile production  # 第二版以後才
 1. **帳號與 EAS**：Expo、Apple Developer、Google Play 帳號，以及 `eas init` 與上面的 EAS 環境變數。
 2. **法務與公開網址**：`docs/legal/` 是工程草稿，要由法務審閱、補上所有【待填】，並發布到公開的 https 網址。最低使用年齡也需要決定。
 3. **花費與金鑰**：在 FASHN 後台設定花費上限；輪替任何曾以 `EXPO_PUBLIC_FASHN_API_KEY` 打包過的金鑰。
-4. **商店素材**：截圖、Google Play 的主題圖片（1024×500）與 512×512 圖示。
+4. **商店截圖**：要在實機或模擬器上擷取。Google Play 的圖示與主題圖片已在 `docs/store/images/`。
 5. **實機測試**：目前只有自動化測試與打包驗證。選圖、存相簿、分享、檔案搬移、背景接續等原生行為還沒在 iOS／Android 實機上跑過，項目見送審檢查清單。
 6. **翻譯校對**：5 語系的文案尚未由母語人士校對。
 

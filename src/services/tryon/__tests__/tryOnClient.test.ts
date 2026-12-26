@@ -4,7 +4,7 @@ import { abortableSleep, createTryOnClient, withTimeout } from '../tryOnClient';
 import type { FetchLike, FetchResponseLike } from '../tryOnClient';
 
 const BASE = 'https://proxy.example.com';
-const REQUEST = { modelImage: 'data:image/jpeg;base64,AAAA', garmentImage: 'https://shop.example.com/a.jpg', category: 'tops' } as const;
+const REQUEST = { requestId: 'request-1', modelImage: 'data:image/jpeg;base64,AAAA', garmentImage: 'https://shop.example.com/a.jpg', category: 'tops' } as const;
 const OUTPUT = 'https://cdn.fashn.ai/result.png';
 
 function res(body: unknown, status = 200): FetchResponseLike {
@@ -83,7 +83,40 @@ describe('createTryOnClient', () => {
 
   it('rejects a submit response without a job id', async () => {
     const { fetchFn } = scriptedFetch([res({})]);
-    await expectCode(createTryOnClient({ baseUrl: BASE, fetchFn, sleep: noSleep }).run(REQUEST), 'invalid_response');
+    await expectCode(createTryOnClient({ baseUrl: BASE, fetchFn, sleep: noSleep }).run(REQUEST), 'unconfirmed');
+  });
+
+  it('treats a 5xx of the hosting platform as unanswered, but believes the proxy itself', async () => {
+    const html = { ok: false, status: 502, json: async () => { throw new SyntaxError('<html>'); } };
+    const { fetchFn } = scriptedFetch([html, res({ error: 'out_of_credits' }, 503)]);
+    const client = createTryOnClient({ baseUrl: BASE, fetchFn });
+    await expectCode(client.submit(REQUEST), 'unconfirmed');
+    await expectCode(client.submit(REQUEST), 'server');
+  });
+
+  describe('findSubmission', () => {
+    const find = (script: Array<FetchResponseLike | Error>) => {
+      const { fetchFn, calls } = scriptedFetch(script);
+      return { calls, promise: createTryOnClient({ baseUrl: BASE, fetchFn, sleep: noSleep }).findSubmission('request-1') };
+    };
+    const unknown = () => res({ error: 'unknown_submission' }, 404);
+
+    it('waits until the server has the job id', async () => {
+      const { calls, promise } = find([new Error('offline'), res({ status: 'pending' }), res({ status: 'accepted', id: 'job-1' })]);
+      await expect(promise).resolves.toBe('job-1');
+      expect(calls[0]).toMatchObject({ url: `${BASE}/v1/submissions/request-1`, method: 'GET' });
+    });
+
+    it('believes "unknown" only when it hears it twice in a row', async () => {
+      await expect(find([unknown(), unknown()]).promise).resolves.toBeNull();
+      await expect(find([unknown(), res({ status: 'accepted', id: 'job-1' })]).promise).resolves.toBe('job-1');
+      await expect(find([unknown(), new Error('offline'), unknown(), unknown()]).promise).resolves.toBeNull();
+    });
+
+    it('stays unconfirmed when there is no clear answer, including a proxy without this route', async () => {
+      await expectCode(find([]).promise, 'unconfirmed');
+      await expectCode(find(Array.from({ length: 5 }, () => res({ error: 'not_found' }, 404))).promise, 'unconfirmed');
+    });
   });
 
   it('checks the HTTP status while polling: a 4xx aborts immediately', async () => {

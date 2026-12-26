@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { env } from '@/config/env';
 import type { PendingTryOn, TryOnReport } from '@/domain/tryon';
 import { deleteHistoryImage, downloadHistoryImage, historyImageUri } from '@/services/files';
@@ -31,6 +32,7 @@ const history = createTryOnHistory({
 const session = createTryOnSession({
   client,
   prepareImage: imageToUploadDataUrl,
+  createRequestId: randomUUID,
   pending: { save: savePendingTryOn, load: () => loadPendingTryOn(), clear: clearPendingTryOn },
   history,
 });

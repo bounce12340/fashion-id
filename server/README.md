@@ -7,7 +7,7 @@
 | --- | --- |
 | `handler.mjs` | 主要邏輯：驗證、用量上限、呼叫 FASHN、整理回應、接收回報（web 標準 `Request`／`Response`）。 |
 | `productImage.mjs` | 網址安全檢查，以及從商品頁擷取商品圖。 |
-| `usageCounter.mjs` | 用量計數：讀取、判斷、寫入一次完成，並行時也不會超出上限。 |
+| `usageCounter.mjs` | 用量計數與付費請求的登記簿：讀取、判斷、寫入一次完成，並行時也不會超出上限或重複付費。 |
 | `node.mjs` | Node 20+ 的 HTTP adapter（本機開發或任何 Node 主機）。 |
 | `worker.mjs`、`wrangler.toml` | Cloudflare Worker 進入點與設定（計數用的 Durable Object、存回報的 KV、紀錄）。 |
 | `*.test.mjs` | 測試，在 `server/` 執行 `node --test`。 |
@@ -17,13 +17,17 @@
 | Method | 路徑 | 內容與結果 |
 | --- | --- | --- |
 | `GET` | `/health` | `{ "ok": true, "configured": true }`；`configured` 表示是否已設定 FASHN 金鑰（不代表金鑰有效）。 |
-| `POST` | `/v1/tryon` | `{ modelImage, garmentImage, category }` → `202 { id }` |
+| `POST` | `/v1/tryon` | `{ modelImage, garmentImage, category, requestId? }` → `202 { id }` |
+| `GET` | `/v1/submissions/:requestId` | `{ status: "pending" }`、`{ status: "accepted", id }`，或 `404 unknown_submission` |
 | `GET` | `/v1/tryon/:id` | `{ status: "pending" }`、`{ status: "completed", output: [url] }` 或 `{ status: "failed", error }` |
 | `POST` | `/v1/reports` | `{ id?, reason, comment? }` → `202 { "ok": true }` |
 
 - `modelImage`：`data:image/(jpeg\|png\|webp);base64,...` 或 `https://` 圖片網址。data URL 會檢查檔頭是否真的是這三種格式。
 - `garmentImage`：同上，也可以是**商品頁網址**（見下一節）。
 - `category`：`tops \| bottoms \| dresses \| outerwear`，其他值交給 FASHN 自動判斷。
+- `requestId`：client 每次試穿產生一個新的隨機 UUID（32–64 字元）。同一個 `requestId` 只會付費一次；送出後沒收到回應時，
+  用 `/v1/submissions/:requestId` 查試穿有沒有成立。知道它就能查到試穿編號，所以必須無法猜測。
+  唯一涵蓋不到的是 proxy 與 FASHN 之間斷線：FASHN 沒有提供查詢方式，proxy 只能當作沒有成立。
 - `reason`：`inappropriate \| wrong_body \| offensive \| other`；`comment` 最多 500 字。
 
 ### 商品頁網址
@@ -42,8 +46,9 @@
 
 | HTTP | code | 意義 |
 | --- | --- | --- |
-| 400 | `invalid_json`、`invalid_image`、`invalid_id`、`invalid_report` | 請求內容不正確 |
-| 404 | `not_found` | 路徑不存在 |
+| 400 | `invalid_json`、`invalid_image`、`invalid_id`、`invalid_request_id`、`invalid_report` | 請求內容不正確 |
+| 404 | `not_found`、`unknown_submission` | 路徑不存在，或沒有這個 `requestId`（沒有付費） |
+| 409 | `submission_pending` | 同一個 `requestId` 正在送往 FASHN |
 | 413 | `payload_too_large` | 內容超過 15 MB |
 | 422 | `no_product_image` | 抓不到商品頁，或頁面上沒有商品圖 |
 | 429 | `rate_limited` | 每 IP 每分鐘上限 |
@@ -54,7 +59,7 @@
 | 500 | `internal_error` | proxy 內部錯誤 |
 | 502 | `upstream_unreachable`、`upstream_error` | 連不上 FASHN，或 FASHN 回傳其他錯誤 |
 | 503 | `out_of_credits` | FASHN 帳號額度用完，需要 owner 加值 |
-| 503 | `limiter_unavailable` | 計數或回報的儲存暫時無法使用 |
+| 503 | `limiter_unavailable` | 計數、登記或回報的儲存暫時無法使用 |
 
 查詢試穿狀態時，FASHN 的錯誤一律是 `upstream_error`（FASHN 回 404 時 HTTP 也是 404，其餘為 502），用 `upstreamStatus` 區分。
 
@@ -81,6 +86,7 @@
 
 - **計數**（Durable Object）：key 含 client IP（IPv6 為 /64 網段）。每分鐘計數 2 分鐘後過期，每日計數 2 天後過期，過期後約一小時內刪除。
   Cloudflare 另外保留 30 天的還原紀錄（point-in-time recovery），無法關閉。
+- **付費請求登記**（Durable Object）：`requestId` 與試穿編號的對應，保存 24 小時，不含 IP 與圖片。
 - **回報**（KV）：key 為 `report:<時間>:<uuid>`，內容只有試穿編號、原因與意見，保存 90 天，不存 IP 與圖片。用 Node 執行時改為印到 stdout。
 - **紀錄**：失敗時用 `console.error` 寫一行 JSON（`code`、`upstreamStatus`、`upstreamError`），不含圖片、金鑰、IP 或網址。
   `wrangler.toml` 已開啟 Workers Logs，並關閉會記下網址與 headers 的 invocation log。

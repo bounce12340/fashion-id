@@ -1,4 +1,4 @@
-import { buildOutfits, outfitTotal } from '../catalog';
+import { buildOutfits, outfitTotal, sortOutfitsByStyle } from '../catalog';
 import type { CatalogItem } from '../catalog';
 import { generateFashionId, isFashionId } from '../fashionId';
 import {
@@ -12,7 +12,7 @@ import {
   withPhoto,
 } from '../profile';
 import type { ProfileDraft } from '../types';
-import { fileExtension, imageMimeType, isHttpsUrl } from '../url';
+import { fileExtension, imageExtension, isHttpsUrl, isImageFileUrl } from '../url';
 
 const DRAFT: ProfileDraft = {
   firstName: 'Ava',
@@ -115,6 +115,13 @@ describe('parseStoredProfile', () => {
     expect(parsed && hasValidMeasurements(parsed)).toBe(false);
   });
 
+  it('treats height as optional', () => {
+    const { height, ...withoutHeight } = createProfile(DRAFT, 'FID-ABCDEF');
+    expect(parseStoredProfile({ ...withoutHeight, height })?.height).toBe(65);
+    expect(parseStoredProfile(withoutHeight)?.height).toBeUndefined();
+    expect(parseStoredProfile({ ...withoutHeight, height: 0 })?.height).toBeUndefined();
+  });
+
   it.each([null, undefined, 'text', 42, [], {}, { fashionId: '' }, { fashionId: 7 }])('rejects %p', (raw) => {
     expect(parseStoredProfile(raw)).toBeNull();
   });
@@ -128,11 +135,14 @@ describe('url helpers', () => {
     }
   });
 
-  it('derives extension and MIME type', () => {
+  it('derives the extension and recognises image files', () => {
     expect(fileExtension('file:///a/b/photo.PNG?x=1')).toBe('png');
     expect(fileExtension('file:///a/b/photo')).toBeNull();
-    expect(imageMimeType('file:///a/b.webp')).toBe('image/webp');
-    expect(imageMimeType('file:///a/b.heic')).toBe('image/jpeg');
+    expect(imageExtension('https://cdn.example.com/a/b.WebP?w=100')).toBe('webp');
+    expect(imageExtension('https://cdn.example.com/a/b.heic')).toBeNull();
+    expect(isImageFileUrl(' https://cdn.example.com/a.jpg#x ')).toBe(true);
+    expect(isImageFileUrl('https://shop.example.com/product/123.html')).toBe(false);
+    expect(isImageFileUrl('https://shop.example.com/p?img=a.jpg')).toBe(false);
   });
 });
 
@@ -152,5 +162,21 @@ describe('catalog', () => {
     expect(outfits).toHaveLength(1);
     expect(outfits[0].items.map((i) => i.id)).toEqual(['a', 'b']);
     expect(outfitTotal(outfits[0])).toBe(35);
+  });
+
+  it('sorts outfits by shared style tags and keeps the order of ties', () => {
+    const outfit = (id: string, ...tags: CatalogItem['styleTags'][]) => ({
+      id, name: id, items: tags.map((styleTags, i) => ({ ...item(`${id}${i}`, 1), styleTags })),
+    });
+    const outfits = [
+      outfit('none', ['Formal']),
+      outfit('one-a', ['Casual'], ['Casual']), // the same tag twice counts once
+      outfit('two', ['Casual'], ['Bold', 'Romantic']),
+      outfit('one-b', ['Bold']),
+    ];
+    const ids = (tags: CatalogItem['styleTags']) => sortOutfitsByStyle(outfits, tags).map((o) => o.id);
+    expect(ids(['Casual', 'Bold'])).toEqual(['two', 'one-a', 'one-b', 'none']);
+    expect(ids([])).toEqual(['none', 'one-a', 'two', 'one-b']);
+    expect(outfits[0].id).toBe('none'); // not mutated
   });
 });

@@ -59,6 +59,19 @@ export function buildOutfits(catalog: RawCatalog): Outfit[] {
   return outfits;
 }
 
+function styleOverlap(outfit: Outfit, styleTags: readonly StyleTag[]): number {
+  const outfitTags = new Set(outfit.items.flatMap((item) => item.styleTags));
+  return new Set(styleTags.filter((tag) => outfitTags.has(tag))).size;
+}
+
+/** Outfits sharing the most style tags with the user come first; ties keep the catalog order. */
+export function sortOutfitsByStyle(outfits: readonly Outfit[], styleTags: readonly StyleTag[]): Outfit[] {
+  return outfits
+    .map((outfit) => ({ outfit, overlap: styleOverlap(outfit, styleTags) }))
+    .sort((a, b) => b.overlap - a.overlap)
+    .map(({ outfit }) => outfit);
+}
+
 export function outfitTotal(outfit: Outfit): number {
   return outfit.items.reduce((sum, item) => sum + item.price, 0);
 }

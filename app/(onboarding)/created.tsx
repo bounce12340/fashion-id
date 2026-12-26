@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { format } from '@/i18n/format';
@@ -21,7 +21,7 @@ export default function CreatedScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.congrats}>{format(t.created_congrats, { name: firstName || t.common_defaultName })}</Text>
         <Text style={styles.title}>{t.created_title}</Text>
 
@@ -36,17 +36,17 @@ export default function CreatedScreen() {
 
         <Text style={styles.description}>{t.created_description}</Text>
 
-        <TouchableOpacity style={styles.startBtn} onPress={() => router.replace('/(tabs)')}>
+        <TouchableOpacity style={styles.startBtn} onPress={() => router.replace('/(tabs)')} accessibilityRole="button">
           <Text style={styles.startBtnText}>{t.created_start}</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.ivory },
-  container: { flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center' },
+  container: { flexGrow: 1, padding: 28, alignItems: 'center', justifyContent: 'center' },
   congrats: { fontSize: 14, color: Colors.gold, fontWeight: '700', letterSpacing: 2, marginBottom: 8 },
   title: { fontSize: 32, fontWeight: '300', color: Colors.black, textAlign: 'center', lineHeight: 40, marginBottom: 40 },
   idCard: { width: 280, backgroundColor: Colors.black, borderRadius: 12, padding: 28, alignItems: 'center', marginBottom: 32, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16 },

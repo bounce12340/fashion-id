@@ -3,12 +3,8 @@ export function isHttpsUrl(value: string): boolean {
   return /^https:\/\/[^\s/?#]+\.[^\s/?#]+([/?#]\S*)?$/i.test(value.trim());
 }
 
-const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-};
+/** Image formats the try-on provider accepts. The proxy forwards URLs with these extensions unchanged. */
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 
 /** Lower-case file extension of a URI/URL path without the dot, or null. Ignores query and hash. */
 export function fileExtension(uri: string): string | null {
@@ -17,8 +13,13 @@ export function fileExtension(uri: string): string | null {
   return match ? match[1].toLowerCase() : null;
 }
 
-/** Best-effort image MIME type from the file extension; image pickers export JPEG by default. */
-export function imageMimeType(uri: string): string {
-  const ext = fileExtension(uri);
-  return (ext && IMAGE_MIME_BY_EXTENSION[ext]) || 'image/jpeg';
+/** File extension of an image URL, or null when the URL does not point straight at an image file. */
+export function imageExtension(url: string): string | null {
+  const ext = fileExtension(url.trim());
+  return ext && IMAGE_EXTENSIONS.includes(ext) ? ext : null;
+}
+
+/** False for product pages (and image URLs without a file name), which the proxy has to resolve first. */
+export function isImageFileUrl(url: string): boolean {
+  return imageExtension(url) !== null;
 }

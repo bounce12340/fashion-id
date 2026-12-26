@@ -22,18 +22,18 @@ export function PhotoSlots({ photos, onPick, onRemove, disabled }: Props) {
         const uri = photos[slot];
         return (
           <View key={slot} style={styles.column}>
-            <TouchableOpacity style={styles.photoSlot} onPress={() => onPick(slot)} disabled={disabled}>
+            <TouchableOpacity style={styles.photoSlot} onPress={() => onPick(slot)} disabled={disabled} accessibilityRole="button" accessibilityLabel={photoSlotLabel(t, slot)}>
               {uri ? (
                 <Image source={{ uri }} style={styles.photoPreview} />
               ) : (
                 <View style={styles.photoPlaceholder}>
                   <Text style={styles.photoIcon}>+</Text>
-                  <Text style={styles.photoLabel}>{photoSlotLabel(t, slot)}</Text>
                 </View>
               )}
             </TouchableOpacity>
+            <Text style={styles.photoLabel}>{photoSlotLabel(t, slot)}</Text>
             {onRemove && uri ? (
-              <TouchableOpacity style={styles.removeBtn} onPress={() => onRemove(slot)} disabled={disabled}>
+              <TouchableOpacity style={styles.removeBtn} onPress={() => onRemove(slot)} disabled={disabled} accessibilityRole="button">
                 <Text style={styles.removeText}>{t.photos_remove}</Text>
               </TouchableOpacity>
             ) : null}
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   photoPreview: { width: '100%', height: '100%' },
   photoPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.white },
   photoIcon: { fontSize: 28, color: Colors.lightGray, fontWeight: '300' },
-  photoLabel: { fontSize: 11, color: Colors.medGray, marginTop: 4, fontWeight: '600', letterSpacing: 1 },
+  photoLabel: { fontSize: 11, color: Colors.medGray, marginTop: 6, textAlign: 'center', fontWeight: '600', letterSpacing: 1 },
   removeBtn: { paddingVertical: 8, alignItems: 'center' },
   removeText: { fontSize: 12, color: Colors.error },
 });

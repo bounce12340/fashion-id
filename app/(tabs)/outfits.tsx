@@ -1,16 +1,31 @@
-import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { env } from '@/config/env';
 import { DEFAULT_SHOP_URL, OUTFITS } from '@/data/catalog';
-import { outfitTotal } from '@/domain/catalog';
+import { outfitTotal, sortOutfitsByStyle } from '@/domain/catalog';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { openExternalUrl } from '@/services/device';
+import { useProfile } from '@/state/ProfileProvider';
 import { Colors } from '@/theme/colors';
+import { CategoryTile } from '@/ui/CategoryTile';
 
 export default function OutfitsScreen() {
   const { t } = useLanguage();
-  const [activeId, setActiveId] = useState<string | undefined>(OUTFITS[0]?.id);
-  const outfit = OUTFITS.find((o) => o.id === activeId) ?? OUTFITS[0];
+  const { profile } = useProfile();
+  const styleTags = profile?.styleTags;
+  const outfits = useMemo(() => sortOutfitsByStyle(OUTFITS, styleTags ?? []), [styleTags]);
+  /** undefined = the best match, also after the style tags were edited. */
+  const [activeId, setActiveId] = useState<string>();
+  const outfit = outfits.find((o) => o.id === activeId) ?? outfits[0];
+
+  // The tab is hidden by default, but a deep link would still get here.
+  if (!env.showOutfits) return <Redirect href="/(tabs)" />;
+
+  async function openShop(url: string) {
+    if (!(await openExternalUrl(url))) Alert.alert(t.common_linkFailed);
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -19,7 +34,7 @@ export default function OutfitsScreen() {
         <Text style={styles.subtitle}>{t.outfits_subtitle}</Text>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll}>
-          {OUTFITS.map((o) => (
+          {outfits.map((o) => (
             <TouchableOpacity
               key={o.id}
               style={[styles.tab, outfit?.id === o.id && styles.tabActive]}
@@ -35,7 +50,7 @@ export default function OutfitsScreen() {
             <View style={styles.itemsGrid}>
               {outfit.items.map((item) => (
                 <View key={item.id} style={styles.itemCard}>
-                  <Image source={{ uri: item.imageUrl }} style={styles.itemImage} />
+                  <CategoryTile category={item.category} style={styles.itemImage} />
                   <View style={styles.itemInfo}>
                     <Text style={styles.itemBrand}>{item.brand}</Text>
                     <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
@@ -50,15 +65,15 @@ export default function OutfitsScreen() {
                 <Text style={styles.totalLabel}>{t.outfits_completeLook}</Text>
                 <Text style={styles.totalPrice}>${outfitTotal(outfit)}</Text>
               </View>
-              <TouchableOpacity style={styles.shopBtn} onPress={() => openExternalUrl(outfit.shopUrl ?? DEFAULT_SHOP_URL)}>
+              <TouchableOpacity style={styles.shopBtn} onPress={() => openShop(outfit.shopUrl ?? DEFAULT_SHOP_URL)}>
                 <Text style={styles.shopBtnText}>{t.outfits_shopThisLook}</Text>
               </TouchableOpacity>
             </View>
 
             <Text style={styles.sectionLabel}>{t.outfits_shopIndividual}</Text>
             {outfit.items.map((item) => (
-              <TouchableOpacity key={item.id} style={styles.shopItemRow} onPress={() => openExternalUrl(item.affiliateUrl)}>
-                <Image source={{ uri: item.imageUrl }} style={styles.shopItemThumb} />
+              <TouchableOpacity key={item.id} style={styles.shopItemRow} onPress={() => openShop(item.affiliateUrl)}>
+                <CategoryTile category={item.category} style={styles.shopItemThumb} />
                 <View style={styles.shopItemInfo}>
                   <Text style={styles.shopItemName}>{item.name}</Text>
                   <Text style={styles.shopItemBrand}>{item.brand} · ${item.price}</Text>
@@ -87,7 +102,7 @@ const styles = StyleSheet.create({
   tabTextActive: { color: Colors.white },
   itemsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
   itemCard: { width: '47%', backgroundColor: Colors.white, borderRadius: 8, overflow: 'hidden' },
-  itemImage: { width: '100%', aspectRatio: 1, backgroundColor: Colors.lightGray },
+  itemImage: { width: '100%', aspectRatio: 1 },
   itemInfo: { padding: 10 },
   itemBrand: { fontSize: 10, color: Colors.gold, fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
   itemName: { fontSize: 12, color: Colors.black, fontWeight: '500', marginBottom: 4 },
@@ -99,7 +114,7 @@ const styles = StyleSheet.create({
   shopBtnText: { color: Colors.white, fontSize: 13, fontWeight: '700' },
   sectionLabel: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.medGray, marginBottom: 12 },
   shopItemRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.white, borderRadius: 8, marginBottom: 8, padding: 12, gap: 12 },
-  shopItemThumb: { width: 50, height: 50, borderRadius: 6, backgroundColor: Colors.lightGray },
+  shopItemThumb: { width: 50, height: 50, borderRadius: 6 },
   shopItemInfo: { flex: 1 },
   shopItemName: { fontSize: 13, fontWeight: '600', color: Colors.black, marginBottom: 2 },
   shopItemBrand: { fontSize: 12, color: Colors.medGray },

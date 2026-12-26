@@ -52,6 +52,7 @@ describe('validateMeasurement', () => {
   it('requires the core measurements but not the optional ones', () => {
     expect(validateMeasurement('bust', '  ', 'in')).toEqual({ ok: false, error: { code: 'required' } });
     expect(validateMeasurement('armLength', '', 'in')).toEqual({ ok: true, value: undefined });
+    expect(validateMeasurement('height', '', 'in')).toEqual({ ok: true, value: undefined });
   });
 
   it('rejects non-numeric input instead of producing NaN', () => {
@@ -97,6 +98,12 @@ describe('validateProfileForm', () => {
   it('keeps valid optional measurements', () => {
     const result = validateProfileForm({ ...VALID, measurements: { ...VALID.measurements, shoulderWidth: '15' } });
     expect(result.ok && result.draft.shoulderWidth).toBe(15);
+  });
+
+  it('accepts a form without height', () => {
+    const result = validateProfileForm({ ...VALID, measurements: { ...VALID.measurements, height: '' } });
+    expect(result.ok && result.draft.height).toBeUndefined();
+    expect(result.ok).toBe(true);
   });
 
   it('collects every field error', () => {

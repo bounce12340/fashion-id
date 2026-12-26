@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- 概念：衣架就是人像。掛鉤是頭、衣架兩側是肩膀，放進一張有掛孔的識別證（也是衣標）裡。顏色取自 src/theme/colors.ts。 -->
+  <rect x="212" y="102" width="600" height="820" rx="96" fill="#FAFAF7"/>
+  <rect x="422" y="164" width="180" height="44" rx="22" fill="#1A1A1A"/>
+  <g fill="none" stroke="#1A1A1A" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M430 372 A82 82 0 1 1 512 454 V524"/>
+    <path d="M512 524 L696 652 C740 684 722 722 676 722 H348 C302 722 284 684 328 652 Z"/>
+  </g>
+  <rect x="342" y="798" width="340" height="50" rx="25" fill="#C9A84C"/>
+</svg>

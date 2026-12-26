@@ -21,7 +21,8 @@ export interface ProfileDraft {
   bust: number;
   waist: number;
   hips: number;
-  height: number;
+  /** Optional: no size chart or try-on uses it. */
+  height?: number;
   shoulderWidth?: number;
   armLength?: number;
   bodyRatio: BodyRatio;

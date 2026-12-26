@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Edge } from 'react-native-safe-area-context';
 import {
+  MAX_NAME_LENGTH,
   MEASUREMENT_EXAMPLES,
   MEASUREMENT_FIELDS,
   REQUIRED_MEASUREMENTS,
@@ -45,17 +47,21 @@ function initialValues(draft?: ProfileDraft): Record<MeasurementField, string> {
 interface Props {
   /** Pre-fills the form (edit mode). */
   initial?: ProfileDraft;
-  stepLabel: string;
+  stepLabel?: string;
   title: string;
   subtitle: string;
   submitLabel: string;
   edges?: readonly Edge[];
+  /** Shown above the scrolling form, e.g. a modal header. */
+  header?: ReactNode;
+  /** Reports whether the form differs from `initial`. */
+  onDirtyChange?: (dirty: boolean) => void;
   /** Called only with a fully validated draft. */
   onSubmit: (draft: ProfileDraft) => void | Promise<void>;
 }
 
 /** Measurements + style form shared by onboarding (create) and Settings (edit). */
-export function MeasurementsForm({ initial, stepLabel, title, subtitle, submitLabel, edges, onSubmit }: Props) {
+export function MeasurementsForm({ initial, stepLabel, title, subtitle, submitLabel, edges, header, onDirtyChange, onSubmit }: Props) {
   const { t } = useLanguage();
   const [unit, setUnit] = useState<Unit>(initial?.unit ?? 'in');
   const [firstName, setFirstName] = useState(initial?.firstName ?? '');
@@ -64,6 +70,11 @@ export function MeasurementsForm({ initial, stepLabel, title, subtitle, submitLa
   const [styleTags, setStyleTags] = useState<StyleTag[]>(initial?.styleTags ?? []);
   const [errors, setErrors] = useState<ProfileFormErrors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  const snapshot = JSON.stringify([unit, firstName, values, bodyRatio, [...styleTags].sort()]);
+  const original = useRef(snapshot);
+  const dirty = snapshot !== original.current;
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   function changeUnit(next: Unit) {
     if (next === unit) return;
@@ -110,9 +121,10 @@ export function MeasurementsForm({ initial, stepLabel, title, subtitle, submitLa
 
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
+      {header}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <Text style={styles.step}>{stepLabel}</Text>
+          {stepLabel ? <Text style={styles.step}>{stepLabel}</Text> : null}
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.subtitle}>{subtitle}</Text>
 
@@ -132,6 +144,7 @@ export function MeasurementsForm({ initial, stepLabel, title, subtitle, submitLa
               if (errors.firstName) setErrors((prev) => ({ ...prev, firstName: undefined }));
             }}
             placeholder={t.meas_firstNamePlaceholder}
+            maxLength={MAX_NAME_LENGTH}
             keyboardType="default"
             error={errors.firstName ? measurementErrorMessage(t, errors.firstName, unit) : undefined}
           />
@@ -181,12 +194,13 @@ export function MeasurementsForm({ initial, stepLabel, title, subtitle, submitLa
   );
 }
 
-function InputField({ label, value, onChangeText, placeholder, keyboardType, error }: {
+function InputField({ label, value, onChangeText, placeholder, keyboardType, maxLength, error }: {
   label: string;
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
   keyboardType: 'default' | 'decimal-pad';
+  maxLength?: number;
   error?: string;
 }) {
   return (
@@ -199,6 +213,8 @@ function InputField({ label, value, onChangeText, placeholder, keyboardType, err
         placeholder={placeholder}
         placeholderTextColor={Colors.medGray}
         keyboardType={keyboardType}
+        maxLength={maxLength}
+        accessibilityLabel={label}
       />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>

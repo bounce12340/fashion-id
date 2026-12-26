@@ -1,47 +1,122 @@
 /**
- * Try-on proxy — the only place that knows the FASHN API key.
+ * 試穿 proxy：唯一知道 FASHN API key 的地方。
  *
- * Written against web-standard Request/Response with zero dependencies, so the same handler runs as
- * a Cloudflare Worker (worker.mjs) or under plain Node 18+ (node.mjs).
+ * 以 web 標準的 Request/Response 撰寫、零相依，所以同一個 handler 可以跑在 Cloudflare Worker
+ * （worker.mjs）或 Node 20+（node.mjs）。
  *
- *   GET  /health          -> { ok: true }
+ *   GET  /health          -> { ok: true, configured: boolean }
  *   POST /v1/tryon        { modelImage, garmentImage, category } -> 202 { id }
  *   GET  /v1/tryon/:id    -> { status: 'pending' | 'completed' | 'failed', output?: string[], error?: string }
+ *   POST /v1/reports      { id?, reason, comment? } -> 202 { ok: true }
  *
- * env: FASHN_API_KEY (required), RATE_LIMIT_PER_MINUTE (default 6), DAILY_LIMIT (default 100),
- *      ALLOWED_ORIGIN (optional, CORS for web).
+ * env：FASHN_API_KEY（必填）、RATE_LIMIT_PER_MINUTE（預設 6）、PER_IP_DAILY_LIMIT（預設 20）、
+ *      DAILY_LIMIT（預設 100）、ALLOWED_ORIGIN（選填，瀏覽器 client 的 CORS）。
  *
- * Usage limits (the only thing standing between a leaked proxy URL and the FASHN bill):
- *   - per client IP, per minute  -> 429 rate_limited
- *   - all clients, per UTC day   -> 429 daily_limit_reached
- * Counters live in `context.store` ({ get(key), put(key, value, { expirationTtl }) } — the Cloudflare KV
- * interface) so they are shared by every Worker isolate. Without a store they fall back to this
- * process's memory, which is fine for local Node but NOT shared across isolates.
- * KV is eventually consistent and not atomic, so a burst of concurrent requests can overshoot a limit
- * slightly; set a hard spend cap in the FASHN dashboard as the backstop.
- * If the store fails, submissions are refused (503) rather than let through uncounted.
+ * 用量上限是 proxy 網址外流時唯一能保護 FASHN 帳單的東西：
+ *   - 每個 IP 每分鐘     -> 429 rate_limited
+ *   - 每個 IP 每個 UTC 日 -> 429 ip_daily_limit_reached
+ *   - 全站每個 UTC 日     -> 429 daily_limit_reached
+ * 計數交給 `context.limiter`（Worker 上是 Durable Object，所有 isolate 共用）；沒有提供時退回
+ * 這個 process 的記憶體，只適合單一 Node process。
+ * 計數故障時寧可拒絕（503），也不放行沒有計數的請求。
  */
+import { isDirectImageUrl, parsePublicHttpsUrl, resolveProductImage } from './productImage.mjs';
+import { createMemoryLimiter } from './usageCounter.mjs';
 
 const FASHN_BASE_URL = 'https://api.fashn.ai/v1';
 const MODEL_NAME = 'tryon-v1.6';
 const MAX_BODY_BYTES = 15 * 1024 * 1024;
+const MAX_REPORT_BYTES = 16 * 1024;
+const MAX_COMMENT_LENGTH = 500;
 const DEFAULT_RATE_LIMIT_PER_MINUTE = 6;
+const DEFAULT_PER_IP_DAILY_LIMIT = 20;
 const DEFAULT_DAILY_LIMIT = 100;
+/** App 每 3 秒查詢一次（每人每分鐘 20 次），要容得下同一個 NAT 後的多位使用者。 */
+const STATUS_LIMIT_PER_MINUTE = 300;
+/** KV 免費方案每天只能寫入 1,000 次，沒有上限時垃圾回報會擠掉真正的回報。 */
+const REPORT_PER_IP_DAILY_LIMIT = 10;
+const REPORT_DAILY_LIMIT = 100;
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
+const MINUTE_COUNTER_TTL = 120;
+const DAY_COUNTER_TTL = 2 * 86_400;
+const REPORT_TTL = 90 * 86_400;
 const JOB_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
-const DATA_URL_PATTERN = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]/;
-const HTTPS_URL_PATTERN = /^https:\/\/[^\s/?#]+\.[^\s/?#]+\S*$/;
+const DATA_URL_PATTERN = /^data:image\/(?:jpeg|png|webp);base64,/;
+/** FASHN 的錯誤名稱是單一識別字；其他形狀可能夾帶網址等內容，不能寫進紀錄。 */
+const ERROR_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const REPORT_REASONS = new Set(['inappropriate', 'wrong_body', 'offensive', 'other']);
 
-/** App category -> FASHN category. Anything else falls back to FASHN's auto-detection. */
+/** App 分類 -> FASHN 分類；其他值交給 FASHN 自動判斷。 */
 const CATEGORY_MAP = { tops: 'tops', bottoms: 'bottoms', dresses: 'one-pieces', outerwear: 'tops' };
 
-function isImageRef(value) {
-  if (typeof value !== 'string') return false;
-  return DATA_URL_PATTERN.test(value) || (value.length <= 2048 && HTTPS_URL_PATTERN.test(value));
+/** 檢查解碼後的檔頭。只解碼開頭 12 bytes，不為了驗證而處理整張圖。 */
+function hasImageSignature(base64) {
+  let head;
+  try {
+    head = atob(base64.slice(0, 16));
+  } catch {
+    return false;
+  }
+  return (
+    head.startsWith('\xff\xd8\xff') ||
+    head.startsWith('\x89PNG\r\n\x1a\n') ||
+    (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP')
+  );
 }
 
-/** FASHN reports errors either as a string or as { name, message }. */
+/** @returns {string | URL | null} data URL 原樣、網址轉成 URL；不合格則為 null。 */
+function parseImageRef(value) {
+  if (typeof value !== 'string') return null;
+  const prefix = DATA_URL_PATTERN.exec(value)?.[0];
+  if (prefix) return hasImageSignature(value.slice(prefix.length, prefix.length + 16)) ? value : null;
+  return parsePublicHttpsUrl(value);
+}
+
+/**
+ * 限流用的 client 識別。一般用戶拿到的是整段 IPv6 /64，逐一位址計數等於沒有限制。
+ */
+function clientKey(ip) {
+  if (!ip) return 'unknown';
+  if (!ip.includes(':')) return ip;
+  // Node 的 dual-stack socket 會把 IPv4 寫成 ::ffff:1.2.3.4。
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1];
+  const [head, tail] = ip.split('%')[0].split('::');
+  const groups = head ? head.split(':') : [];
+  if (tail !== undefined) {
+    const rest = tail ? tail.split(':') : [];
+    while (groups.length + rest.length < 8) groups.push('0');
+    groups.push(...rest);
+  }
+  return `${groups.slice(0, 4).map((group) => parseInt(group, 16).toString(16)).join(':')}::/64`;
+}
+
+function errorName(error) {
+  const name = error && typeof error === 'object' ? error.name : error;
+  return typeof name === 'string' && ERROR_NAME_PATTERN.test(name) ? name : undefined;
+}
+
+/** 只記錯誤碼與名稱：紀錄不得含圖片、金鑰、IP 或網址。 */
+function logFailure(code, { upstreamStatus, upstreamError } = {}) {
+  console.error(JSON.stringify({ code, upstreamStatus, upstreamError }));
+}
+
+/** 把 FASHN 送出階段的錯誤分成「要 owner 處理」與「稍後再試」。 */
+function classifyUpstreamError(status, name) {
+  if (status === 401 || status === 403) return ['upstream_auth', 500];
+  // FASHN 額度用完也是回 429，只能靠名稱分辨。
+  if (status === 402 || name === 'OutOfCredits') return ['out_of_credits', 503];
+  if (status === 429) return ['upstream_busy', 429];
+  return ['upstream_error', 502];
+}
+
+function positiveInt(value, fallback) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/** FASHN 的錯誤可能是字串，也可能是 { name, message }。 */
 function errorMessage(error) {
   if (typeof error === 'string') return error;
   if (error && typeof error === 'object') {
@@ -64,76 +139,66 @@ function corsHeaders(request, env) {
   };
 }
 
-export function createHandler({ fetchImpl = (...args) => fetch(...args), now = () => Date.now() } = {}) {
-  /** Fallback counter store for when no shared store is supplied (local Node). Same interface as KV. */
-  const memory = new Map();
-  const memoryStore = {
-    async get(key) {
-      const entry = memory.get(key);
-      if (!entry) return null;
-      if (entry.expiresAt <= now()) {
-        memory.delete(key);
-        return null;
-      }
-      return entry.value;
-    },
-    async put(key, value, { expirationTtl }) {
-      if (memory.size > 10_000) memory.clear();
-      memory.set(key, { value, expiresAt: now() + expirationTtl * 1000 });
-    },
-  };
+export function createHandler({
+  fetchImpl = (...args) => fetch(...args),
+  now = () => Date.now(),
+} = {}) {
+  const memoryLimiter = createMemoryLimiter(now);
+  /** 查詢狀態與回報的每分鐘次數不影響花費，只在這個 isolate 的記憶體計數，省下 Durable Object 呼叫。 */
+  const localLimiter = createMemoryLimiter(now);
 
-  /**
-   * Fixed-window counter: counts one use of `key` unless that would exceed `limit`.
-   * @returns {Promise<boolean>} true when the use was counted, false when the limit is already reached.
-   */
-  async function consume(store, key, limit, ttlSeconds) {
-    const used = Number(await store.get(key)) || 0;
-    if (used >= limit) return false;
-    await store.put(key, String(used + 1), { expirationTtl: ttlSeconds });
-    return true;
+  function minuteLimit(scope, client, limit) {
+    const key = `${scope}:${client}:${Math.floor(now() / MINUTE_MS)}`;
+    return { key, limit, ttl: MINUTE_COUNTER_TTL, code: 'rate_limited' };
   }
 
-  function positiveInt(value, fallback) {
-    const parsed = Number(value);
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+  /** 個人與全站的每日上限；`prefix` 區分不同的計數。 */
+  function dayLimits(prefix, client, perIp, total) {
+    const day = Math.floor(now() / DAY_MS);
+    return [
+      { key: `${prefix}ipday:${client}:${day}`, limit: perIp, ttl: DAY_COUNTER_TTL, code: 'ip_daily_limit_reached' },
+      { key: `${prefix}day:${day}`, limit: total, ttl: DAY_COUNTER_TTL, code: 'daily_limit_reached' },
+    ];
   }
 
-  async function submit(request, env, apiKey, context, reply) {
-    if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
-      return reply({ error: 'payload_too_large' }, 413);
-    }
-    const store = context.store ?? memoryStore;
+  async function submit(request, env, apiKey, { limiter, client }, reply, fail) {
+    if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return fail('payload_too_large', 413);
+
     const perMinute = positiveInt(env.RATE_LIMIT_PER_MINUTE, DEFAULT_RATE_LIMIT_PER_MINUTE);
-    const perDay = positiveInt(env.DAILY_LIMIT, DEFAULT_DAILY_LIMIT);
-    const minuteKey = `rl:${context.clientIp ?? 'unknown'}:${Math.floor(now() / MINUTE_MS)}`;
-    const dayKey = `day:${Math.floor(now() / DAY_MS)}`;
-
     try {
-      if (!(await consume(store, minuteKey, perMinute, 120))) return reply({ error: 'rate_limited' }, 429);
+      const limited = await limiter.consume([minuteLimit('rl', client, perMinute)]);
+      if (limited) return fail(limited, 429);
     } catch {
-      return reply({ error: 'limiter_unavailable' }, 503);
+      return fail('limiter_unavailable', 503);
     }
 
     let body;
     try {
       const text = await request.text();
-      if (text.length > MAX_BODY_BYTES) return reply({ error: 'payload_too_large' }, 413);
+      if (text.length > MAX_BODY_BYTES) return fail('payload_too_large', 413);
       body = JSON.parse(text);
     } catch {
-      return reply({ error: 'invalid_json' }, 400);
+      return fail('invalid_json', 400);
     }
-    if (!body || typeof body !== 'object') return reply({ error: 'invalid_json' }, 400);
+    if (!body || typeof body !== 'object') return fail('invalid_json', 400);
 
-    const { modelImage, garmentImage, category } = body;
-    if (!isImageRef(modelImage) || !isImageRef(garmentImage)) return reply({ error: 'invalid_image' }, 400);
-    const fashnCategory = Object.hasOwn(CATEGORY_MAP, category) ? CATEGORY_MAP[category] : 'auto';
+    const modelImage = parseImageRef(body.modelImage);
+    let garmentImage = parseImageRef(body.garmentImage);
+    if (!modelImage || !garmentImage) return fail('invalid_image', 400);
+    if (garmentImage instanceof URL && !isDirectImageUrl(garmentImage)) {
+      garmentImage = await resolveProductImage(fetchImpl, garmentImage);
+      if (!garmentImage) return fail('no_product_image', 422);
+    }
+    const category = Object.hasOwn(CATEGORY_MAP, body.category) ? CATEGORY_MAP[body.category] : 'auto';
 
-    // Counted only for valid requests, and before the paid call, so a failed generation still counts.
+    // 只計有效的請求，而且在付費呼叫之前計，所以生成失敗也會算一次。
+    const perIp = positiveInt(env.PER_IP_DAILY_LIMIT, DEFAULT_PER_IP_DAILY_LIMIT);
+    const total = positiveInt(env.DAILY_LIMIT, DEFAULT_DAILY_LIMIT);
     try {
-      if (!(await consume(store, dayKey, perDay, 2 * 86_400))) return reply({ error: 'daily_limit_reached' }, 429);
+      const limited = await limiter.consume(dayLimits('', client, perIp, total));
+      if (limited) return fail(limited, 429);
     } catch {
-      return reply({ error: 'limiter_unavailable' }, 503);
+      return fail('limiter_unavailable', 503);
     }
 
     let upstream;
@@ -143,24 +208,60 @@ export function createHandler({ fetchImpl = (...args) => fetch(...args), now = (
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
         body: JSON.stringify({
           model_name: MODEL_NAME,
-          inputs: { model_image: modelImage, garment_image: garmentImage, category: fashnCategory, mode: 'balanced' },
+          // URL 物件序列化後就是正規化的網址字串。
+          inputs: { model_image: modelImage, garment_image: garmentImage, category, mode: 'balanced' },
         }),
       });
     } catch {
-      return reply({ error: 'upstream_unreachable' }, 502);
+      return fail('upstream_unreachable', 502);
     }
     const data = await upstream.json().catch(() => null);
     if (!upstream.ok || typeof data?.id !== 'string') {
-      return reply(
-        { error: 'upstream_error', upstreamStatus: upstream.status, message: errorMessage(data?.error) },
-        upstream.status === 429 ? 429 : 502,
-      );
+      const upstreamError = errorName(data?.error);
+      const [code, statusCode] = classifyUpstreamError(upstream.status, upstreamError);
+      return fail(code, statusCode, {
+        upstreamStatus: upstream.status,
+        upstreamError,
+        message: errorMessage(data?.error),
+      });
     }
     return reply({ id: data.id }, 202);
   }
 
-  async function status(id, apiKey, reply) {
-    if (!JOB_ID_PATTERN.test(id)) return reply({ error: 'invalid_id' }, 400);
+  async function report(request, env, { limiter, reports, client }, reply, fail) {
+    if (Number(request.headers.get('content-length') ?? 0) > MAX_REPORT_BYTES) return fail('invalid_report', 400);
+
+    const perMinute = positiveInt(env.RATE_LIMIT_PER_MINUTE, DEFAULT_RATE_LIMIT_PER_MINUTE);
+    const limitedLocally = await localLimiter.consume([minuteLimit('report', client, perMinute)]);
+    if (limitedLocally) return fail(limitedLocally, 429);
+
+    const body = await request.json().catch(() => null);
+    const id = body?.id ?? undefined;
+    const comment = body?.comment ?? undefined;
+    if (
+      !REPORT_REASONS.has(body?.reason) ||
+      (id !== undefined && !(typeof id === 'string' && JOB_ID_PATTERN.test(id))) ||
+      (comment !== undefined && !(typeof comment === 'string' && comment.length <= MAX_COMMENT_LENGTH))
+    ) {
+      return fail('invalid_report', 400);
+    }
+
+    const key = `report:${new Date(now()).toISOString()}:${crypto.randomUUID()}`;
+    const value = JSON.stringify({ id, reason: body.reason, comment: comment?.trim() || undefined });
+    try {
+      const limited = await limiter.consume(dayLimits('report-', client, REPORT_PER_IP_DAILY_LIMIT, REPORT_DAILY_LIMIT));
+      if (limited) return fail(limited, 429);
+      await reports.put(key, value, { expirationTtl: REPORT_TTL });
+    } catch {
+      return fail('limiter_unavailable', 503);
+    }
+    return reply({ ok: true }, 202);
+  }
+
+  async function status(id, apiKey, { client }, reply, fail) {
+    const limited = await localLimiter.consume([minuteLimit('status', client, STATUS_LIMIT_PER_MINUTE)]);
+    if (limited) return fail(limited, 429);
+    if (!JOB_ID_PATTERN.test(id)) return fail('invalid_id', 400);
 
     let upstream;
     try {
@@ -168,20 +269,25 @@ export function createHandler({ fetchImpl = (...args) => fetch(...args), now = (
         headers: { authorization: `Bearer ${apiKey}` },
       });
     } catch {
-      return reply({ error: 'upstream_unreachable' }, 502);
+      return fail('upstream_unreachable', 502);
     }
     const data = await upstream.json().catch(() => null);
     if (!upstream.ok || !data || typeof data !== 'object') {
-      return reply({ error: 'upstream_error', upstreamStatus: upstream.status }, upstream.status === 404 ? 404 : 502);
+      // 部署 workflow 靠這裡的 upstreamStatus（404／401）判斷金鑰是否有效。
+      return fail('upstream_error', upstream.status === 404 ? 404 : 502, {
+        upstreamStatus: upstream.status,
+        upstreamError: errorName(data?.error),
+      });
     }
 
     if (data.status === 'completed') {
       const output = Array.isArray(data.output) ? data.output.filter((url) => typeof url === 'string') : [];
-      return output.length > 0
-        ? reply({ status: 'completed', output })
-        : reply({ status: 'failed', error: 'empty_output' });
+      if (output.length > 0) return reply({ status: 'completed', output });
+      logFailure('empty_output');
+      return reply({ status: 'failed', error: 'empty_output' });
     }
     if (data.status === 'failed') {
+      logFailure('generation_failed', { upstreamError: errorName(data.error) });
       return reply({ status: 'failed', error: errorMessage(data.error) ?? 'generation_failed' });
     }
     // starting / in_queue / processing
@@ -191,7 +297,7 @@ export function createHandler({ fetchImpl = (...args) => fetch(...args), now = (
   /**
    * @param {Request} request
    * @param {Record<string, string | undefined>} env
-   * @param {{ clientIp?: string, store?: { get(key: string): Promise<string | null>, put(key: string, value: string, options: { expirationTtl: number }): Promise<void> } }} [context]
+   * @param {{ clientIp?: string, limiter?: { consume(limits: import('./usageCounter.mjs').Limit[]): Promise<string | null> }, reports?: { put(key: string, value: string, options: { expirationTtl: number }): Promise<void> } }} [context]
    * @returns {Promise<Response>}
    */
   return async function handle(request, env = {}, context = {}) {
@@ -201,24 +307,39 @@ export function createHandler({ fetchImpl = (...args) => fetch(...args), now = (
         status: statusCode,
         headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors },
       });
+    const fail = (code, statusCode, { upstreamStatus, upstreamError, message } = {}) => {
+      logFailure(code, { upstreamStatus, upstreamError });
+      return reply({ error: code, upstreamStatus, message }, statusCode);
+    };
 
     try {
       const url = new URL(request.url);
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-      if (request.method === 'GET' && url.pathname === '/health') return reply({ ok: true });
+      if (request.method === 'GET' && url.pathname === '/health') {
+        return reply({ ok: true, configured: Boolean(env.FASHN_API_KEY) });
+      }
+
+      const caller = {
+        limiter: context.limiter ?? memoryLimiter,
+        reports: context.reports,
+        client: clientKey(context.clientIp),
+      };
+      if (request.method === 'POST' && url.pathname === '/v1/reports') {
+        return await report(request, env, caller, reply, fail);
+      }
 
       const isSubmit = request.method === 'POST' && url.pathname === '/v1/tryon';
       const statusMatch = request.method === 'GET' ? /^\/v1\/tryon\/([^/]+)$/.exec(url.pathname) : null;
       if (!isSubmit && !statusMatch) return reply({ error: 'not_found' }, 404);
 
       const apiKey = env.FASHN_API_KEY;
-      if (!apiKey) return reply({ error: 'server_not_configured' }, 500);
+      if (!apiKey) return fail('server_not_configured', 500);
 
-      if (isSubmit) return await submit(request, env, apiKey, context, reply);
-      return await status(statusMatch[1], apiKey, reply);
+      if (isSubmit) return await submit(request, env, apiKey, caller, reply, fail);
+      return await status(statusMatch[1], apiKey, caller, reply, fail);
     } catch {
-      // Never leak internals (or the key) in an error body.
-      return reply({ error: 'internal_error' }, 500);
+      // 錯誤內容可能帶有內部細節或金鑰，不能回給 client，也不寫進紀錄。
+      return fail('internal_error', 500);
     }
   };
 }

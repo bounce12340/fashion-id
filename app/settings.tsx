@@ -1,16 +1,17 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { env } from '@/config/env';
 import { serializeProfileForExport } from '@/domain/profile';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { unitLabel } from '@/i18n/format';
 import { LANGUAGE_NAMES } from '@/i18n/translations';
 import type { Language } from '@/i18n/translations';
-import { copyText, shareText } from '@/services/device';
+import { copyText, openExternalUrl, shareText } from '@/services/device';
 import { hasTryOnConsent, revokeTryOnConsent } from '@/services/storage';
 import { useProfile } from '@/state/ProfileProvider';
 import { Colors } from '@/theme/colors';
+import { ModalScreen } from '@/ui/ModalScreen';
 import appConfig from '../app.json';
 
 export default function SettingsScreen() {
@@ -74,7 +75,7 @@ export default function SettingsScreen() {
     try {
       await setLanguage(lang);
     } catch {
-      // The language still applies for this session; only persisting it failed.
+      Alert.alert(t.settings_languageNotSaved);
     }
   }
 
@@ -85,15 +86,25 @@ export default function SettingsScreen() {
         text: t.settings_consentRevoke,
         style: 'destructive',
         onPress: async () => {
-          await revokeTryOnConsent();
-          setConsent(false);
+          try {
+            await revokeTryOnConsent();
+            setConsent(false);
+          } catch {
+            Alert.alert(t.common_error);
+          }
         },
       },
     ]);
   }
 
+  async function handleOpenLink(url: string) {
+    if (!(await openExternalUrl(url))) Alert.alert(t.common_linkFailed);
+  }
+
+  const { privacyPolicyUrl, termsUrl } = env;
+
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
+    <ModalScreen title={t.settings_preferences} onClose={() => router.back()}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {profile && (
           <View style={styles.idBadge}>
@@ -109,6 +120,8 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <SettingsRow label={t.settings_editMeasurements} onPress={() => router.push('/edit-profile')} />
           <SettingsRow label={t.settings_managePhotos} onPress={() => router.push('/manage-photos')} />
+          <SettingsRow label={t.history_label} onPress={() => router.push('/tryon-history')} />
+          <SettingsRow label={t.charts_label} onPress={() => router.push('/size-charts')} />
           <SettingsRow label={t.settings_exportData} onPress={handleExport} />
         </View>
 
@@ -134,56 +147,42 @@ export default function SettingsScreen() {
             value={consent ? t.settings_consentGranted : t.settings_consentNotGranted}
             onPress={consent ? handleConsent : undefined}
           />
-          <SettingsRow label={t.settings_notifications} comingSoon={t.settings_comingSoon} />
         </View>
 
         <Text style={styles.sectionLabel}>{t.settings_about}</Text>
         <View style={styles.section}>
-          <SettingsRow label={t.settings_privacy} comingSoon={t.settings_comingSoon} />
-          <SettingsRow label={t.settings_terms} comingSoon={t.settings_comingSoon} />
+          {privacyPolicyUrl ? <SettingsRow label={t.settings_privacy} onPress={() => handleOpenLink(privacyPolicyUrl)} /> : null}
+          {termsUrl ? <SettingsRow label={t.settings_terms} onPress={() => handleOpenLink(termsUrl)} /> : null}
           <SettingsRow label={t.settings_version} value={appConfig.expo.version} />
         </View>
 
-        <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteAccount}>
+        <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteAccount} accessibilityRole="button">
           <Text style={styles.deleteBtnText}>{t.settings_deleteAccount}</Text>
         </TouchableOpacity>
 
-        <Text style={styles.ccpaNote}>{t.settings_ccpa}</Text>
+        <Text style={styles.dataNote}>{t.settings_dataNote}</Text>
       </ScrollView>
-    </SafeAreaView>
+    </ModalScreen>
   );
 }
 
-/**
- * - `onPress`     → tappable row with a chevron
- * - `comingSoon`  → visibly disabled row with a "Coming soon" badge (feature not built yet)
- * - neither       → read-only information row
- */
-function SettingsRow({ label, value, onPress, comingSoon }: {
-  label: string;
-  value?: string;
-  onPress?: () => void;
-  comingSoon?: string;
-}) {
+/** Tappable row with a chevron, or a read-only row without `onPress`. */
+function SettingsRow({ label, value, onPress }: { label: string; value?: string; onPress?: () => void }) {
   const content = (
     <>
-      <Text style={[styles.rowLabel, comingSoon ? styles.rowLabelDisabled : null]}>{label}</Text>
+      <Text style={styles.rowLabel}>{label}</Text>
       <View style={styles.rowRight}>
         {value ? <Text style={styles.rowValue}>{value}</Text> : null}
-        {comingSoon ? <Text style={styles.badge}>{comingSoon}</Text> : null}
         {onPress ? <Text style={styles.rowArrow}>›</Text> : null}
       </View>
     </>
   );
-  if (!onPress) {
-    return <View style={styles.row} accessibilityState={{ disabled: Boolean(comingSoon) }}>{content}</View>;
-  }
-  return <TouchableOpacity style={styles.row} onPress={onPress}>{content}</TouchableOpacity>;
+  if (!onPress) return <View style={styles.row}>{content}</View>;
+  return <TouchableOpacity style={styles.row} onPress={onPress} accessibilityRole="button">{content}</TouchableOpacity>;
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.ivory },
-  scroll: { padding: 20, paddingBottom: 48 },
+  scroll: { padding: 20, paddingTop: 4, paddingBottom: 48 },
   idBadge: { backgroundColor: Colors.black, borderRadius: 8, padding: 20, marginBottom: 28, alignItems: 'center' },
   idLabel: { fontSize: 10, letterSpacing: 3, color: Colors.gold, fontWeight: '700', marginBottom: 8 },
   idCode: { fontSize: 22, fontWeight: '600', color: Colors.white, letterSpacing: 3, marginBottom: 12 },
@@ -191,13 +190,11 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.medGray, marginBottom: 8 },
   section: { backgroundColor: Colors.white, borderRadius: 8, overflow: 'hidden', marginBottom: 24 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 14, borderBottomWidth: 1, borderBottomColor: Colors.lightGray },
-  rowLabel: { fontSize: 14, color: Colors.black },
-  rowLabelDisabled: { color: Colors.medGray },
+  rowLabel: { flexShrink: 1, fontSize: 14, color: Colors.black },
   rowRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowValue: { fontSize: 13, color: Colors.medGray },
   rowArrow: { fontSize: 18, color: Colors.medGray },
-  badge: { fontSize: 10, fontWeight: '700', letterSpacing: 1, color: Colors.medGray, backgroundColor: Colors.lightGray, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
   deleteBtn: { borderWidth: 1, borderColor: Colors.error, borderRadius: 4, padding: 14, alignItems: 'center', marginBottom: 16 },
   deleteBtnText: { color: Colors.error, fontSize: 14, fontWeight: '600' },
-  ccpaNote: { fontSize: 11, color: Colors.medGray, lineHeight: 16, textAlign: 'center' },
+  dataNote: { fontSize: 11, color: Colors.medGray, lineHeight: 16, textAlign: 'center' },
 });

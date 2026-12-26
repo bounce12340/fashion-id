@@ -1,54 +1,78 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { generateFashionId } from '@/domain/fashionId';
-import { applyProfileEdit, createProfile as buildProfile, withPhoto } from '@/domain/profile';
+import { ProfileExistsError, applyProfileEdit, createProfile as buildProfile, withPhoto } from '@/domain/profile';
 import { PHOTO_SLOTS } from '@/domain/types';
 import type { PhotoSlot, Profile, ProfileDraft, ProfilePhotos } from '@/domain/types';
 import { deletePhoto, persistPhoto } from '@/services/files';
 import { deleteAccountData, loadProfile, saveProfile } from '@/services/storage';
+import { cancelTryOn } from '@/services/tryon';
+
+/** 'error' = a profile may exist but could not be read. It is not the same as "ready without a profile". */
+export type ProfileStatus = 'loading' | 'ready' | 'error';
 
 interface ProfileContextValue {
-  status: 'loading' | 'ready';
+  status: ProfileStatus;
   profile: Profile | null;
-  /** Onboarding only: generates a new Fashion ID and persists the picked photos. */
+  /** Reads the profile from storage again (after status 'error'). Never rejects. */
+  reload(): Promise<void>;
+  /**
+   * Onboarding only: generates a new Fashion ID and persists the picked photos.
+   * Rejects with ProfileExistsError instead of replacing an existing profile.
+   */
   createProfile(draft: ProfileDraft, pickedPhotos: ProfilePhotos): Promise<Profile>;
   /** Edits measurements/style. The Fashion ID and photos are preserved. */
   updateProfile(draft: ProfileDraft): Promise<void>;
   /** Replaces (sourceUri) or removes (null) one photo and cleans up the old file. */
   setPhoto(slot: PhotoSlot, sourceUri: string | null): Promise<void>;
+  /** Deletes all personal data on this device. Also works in status 'error', to start over. */
   deleteAccount(): Promise<void>;
 }
 
 const ProfileContext = createContext<ProfileContextValue | null>(null);
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<'loading' | 'ready'>('loading');
+  const [status, setStatus] = useState<ProfileStatus>('loading');
   const [profile, setProfile] = useState<Profile | null>(null);
+  const creating = useRef(false);
 
-  useEffect(() => {
-    let active = true;
-    loadProfile()
-      .catch(() => null)
-      .then((loaded) => {
-        if (!active) return;
-        setProfile(loaded);
-        setStatus('ready');
-      });
-    return () => {
-      active = false;
-    };
+  const reload = useCallback(async () => {
+    setStatus('loading');
+    try {
+      setProfile(await loadProfile());
+      setStatus('ready');
+    } catch {
+      setStatus('error');
+    }
   }, []);
 
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
   const createProfile = useCallback(async (draft: ProfileDraft, pickedPhotos: ProfilePhotos) => {
+    if (creating.current) throw new Error('A profile is already being created');
+    creating.current = true;
     const photos: ProfilePhotos = {};
-    for (const slot of PHOTO_SLOTS) {
-      const uri = pickedPhotos[slot];
-      if (uri) photos[slot] = await persistPhoto(uri, slot);
+    try {
+      // Storage decides, not React state: it also covers a profile that failed to load.
+      if (await loadProfile()) throw new ProfileExistsError();
+      for (const slot of PHOTO_SLOTS) {
+        const uri = pickedPhotos[slot];
+        if (uri) photos[slot] = await persistPhoto(uri, slot);
+      }
+      const created = buildProfile(draft, generateFashionId(), photos);
+      await saveProfile(created);
+      setProfile(created);
+      setStatus('ready');
+      return created;
+    } catch (error) {
+      // Nothing refers to these copies yet; a retry makes new ones.
+      for (const uri of Object.values(photos)) await deletePhoto(uri);
+      throw error;
+    } finally {
+      creating.current = false;
     }
-    const created = buildProfile(draft, generateFashionId(), photos);
-    await saveProfile(created);
-    setProfile(created);
-    return created;
   }, []);
 
   const updateProfile = useCallback(
@@ -67,7 +91,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       const previous = profile.photos[slot];
       const stored = sourceUri ? await persistPhoto(sourceUri, slot) : null;
       const next = withPhoto(profile, slot, stored);
-      await saveProfile(next);
+      try {
+        await saveProfile(next);
+      } catch (error) {
+        if (stored && stored !== previous) await deletePhoto(stored);
+        throw error;
+      }
       setProfile(next);
       if (previous && previous !== stored) await deletePhoto(previous);
     },
@@ -75,13 +104,16 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   );
 
   const deleteAccount = useCallback(async () => {
+    // A try-on that finishes later would otherwise write a picture of the user back to the device.
+    await cancelTryOn();
     await deleteAccountData();
     setProfile(null);
+    setStatus('ready');
   }, []);
 
   const value = useMemo(
-    () => ({ status, profile, createProfile, updateProfile, setPhoto, deleteAccount }),
-    [status, profile, createProfile, updateProfile, setPhoto, deleteAccount],
+    () => ({ status, profile, reload, createProfile, updateProfile, setPhoto, deleteAccount }),
+    [status, profile, reload, createProfile, updateProfile, setPhoto, deleteAccount],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

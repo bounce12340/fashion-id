@@ -1,12 +1,12 @@
 import { Redirect, router } from 'expo-router';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { format } from '@/i18n/format';
 import { shareText } from '@/services/device';
 import { useProfile } from '@/state/ProfileProvider';
 import { Colors } from '@/theme/colors';
+import { ModalScreen } from '@/ui/ModalScreen';
 
 /** Home → "Share My ID": QR code + native share sheet. Only the Fashion ID is shared, never measurements or photos. */
 export default function ShareIdScreen() {
@@ -25,9 +25,8 @@ export default function ShareIdScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
-      <View style={styles.container}>
-        <Text style={styles.pageTitle}>{t.share_title}</Text>
+    <ModalScreen title={t.share_title} onClose={() => router.back()}>
+      <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.subtitle}>{t.share_subtitle}</Text>
 
         <View style={styles.card}>
@@ -38,21 +37,16 @@ export default function ShareIdScreen() {
           <Text style={styles.cardId}>{fashionId}</Text>
         </View>
 
-        <TouchableOpacity style={styles.shareBtn} onPress={handleShare}>
+        <TouchableOpacity style={styles.shareBtn} onPress={handleShare} accessibilityRole="button">
           <Text style={styles.shareBtnText}>{t.share_button}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.closeBtn} onPress={() => router.back()}>
-          <Text style={styles.closeBtnText}>{t.common_close}</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+      </ScrollView>
+    </ModalScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.ivory },
-  container: { flex: 1, padding: 24, alignItems: 'center' },
-  pageTitle: { fontSize: 12, letterSpacing: 4, fontWeight: '700', color: Colors.black, marginTop: 8, marginBottom: 8 },
+  container: { padding: 24, paddingTop: 4, alignItems: 'center' },
   subtitle: { fontSize: 14, color: Colors.medGray, textAlign: 'center', lineHeight: 20, marginBottom: 28 },
   card: { width: 280, backgroundColor: Colors.black, borderRadius: 12, padding: 28, alignItems: 'center', marginBottom: 32 },
   cardBrand: { color: Colors.gold, fontSize: 11, letterSpacing: 4, fontWeight: '700', marginBottom: 20 },
@@ -60,6 +54,4 @@ const styles = StyleSheet.create({
   cardId: { color: Colors.white, fontSize: 22, fontWeight: '600', letterSpacing: 3 },
   shareBtn: { alignSelf: 'stretch', backgroundColor: Colors.gold, padding: 16, alignItems: 'center', borderRadius: 2 },
   shareBtnText: { color: Colors.white, fontSize: 14, fontWeight: '700', letterSpacing: 1 },
-  closeBtn: { padding: 16, alignItems: 'center' },
-  closeBtnText: { color: Colors.medGray, fontSize: 13 },
 });

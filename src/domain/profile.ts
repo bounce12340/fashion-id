@@ -16,6 +16,19 @@ function pickDraft(draft: ProfileDraft): ProfileDraft {
   };
 }
 
+/** Thrown instead of replacing a profile that already exists on this device. */
+export class ProfileExistsError extends Error {
+  constructor() {
+    super('A profile already exists on this device');
+    this.name = 'ProfileExistsError';
+    Object.setPrototypeOf(this, ProfileExistsError.prototype);
+  }
+}
+
+export function isProfileExistsError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'ProfileExistsError';
+}
+
 /** Builds a brand-new profile (onboarding only). */
 export function createProfile(draft: ProfileDraft, fashionId: string, photos: ProfilePhotos = {}): Profile {
   return { ...pickDraft(draft), fashionId, photos: { ...photos } };
@@ -86,7 +99,7 @@ export function parseStoredProfile(raw: unknown): Profile | null {
     bust: positiveNumber(raw.bust),
     waist: positiveNumber(raw.waist),
     hips: positiveNumber(raw.hips),
-    height: positiveNumber(raw.height),
+    height: optionalNumber(raw.height),
     shoulderWidth: optionalNumber(raw.shoulderWidth),
     armLength: optionalNumber(raw.armLength),
     bodyRatio,

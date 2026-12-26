@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { env } from '@/config/env';
 import { formatMeasurement } from '@/domain/measurements';
 import { countPhotos } from '@/domain/profile';
 import { useLanguage } from '@/i18n/LanguageProvider';
@@ -21,7 +22,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Text style={styles.greeting}>{format(t.home_greeting, { name: profile.firstName || t.common_defaultName })}</Text>
-          <TouchableOpacity onPress={() => router.push('/settings')} hitSlop={12}>
+          <TouchableOpacity onPress={() => router.push('/settings')} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.settings_preferences}>
             <Text style={styles.settingsIcon}>⚙</Text>
           </TouchableOpacity>
         </View>
@@ -55,7 +56,10 @@ export default function HomeScreen() {
         <View style={styles.actionsGrid}>
           <QuickAction emoji="👗" label={t.home_tryOnLook} onPress={() => router.push('/(tabs)/tryon')} />
           <QuickAction emoji="📏" label={t.home_checkSize} onPress={() => router.push('/(tabs)/size-check')} />
-          <QuickAction emoji="✨" label={t.home_outfitIdeas} onPress={() => router.push('/(tabs)/outfits')} />
+          <QuickAction emoji="🗂" label={t.history_label} onPress={() => router.push('/tryon-history')} />
+          {env.showOutfits ? (
+            <QuickAction emoji="✨" label={t.home_outfitIdeas} onPress={() => router.push('/(tabs)/outfits')} />
+          ) : null}
           <QuickAction emoji="📤" label={t.home_shareId} onPress={() => router.push('/share-id')} />
         </View>
 
@@ -92,7 +96,7 @@ function ProfileRow({ label, value }: { label: string; value: string }) {
 
 function QuickAction({ emoji, label, onPress }: { emoji: string; label: string; onPress: () => void }) {
   return (
-    <TouchableOpacity style={styles.actionBtn} onPress={onPress}>
+    <TouchableOpacity style={styles.actionBtn} onPress={onPress} accessibilityRole="button">
       <Text style={styles.actionEmoji}>{emoji}</Text>
       <Text style={styles.actionLabel}>{label}</Text>
     </TouchableOpacity>

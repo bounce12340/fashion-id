@@ -37,6 +37,8 @@ const IO_MODULES = [
   'expo-sharing',
   'expo-clipboard',
   'expo-image-picker',
+  'expo-image-manipulator',
+  'expo-localization',
 ];
 
 /** layer -> the `@/` layers it may import. */

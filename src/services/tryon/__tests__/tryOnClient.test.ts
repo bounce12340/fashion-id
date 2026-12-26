@@ -1,6 +1,6 @@
 import { TryOnError } from '@/domain/tryon';
 import type { TryOnErrorCode } from '@/domain/tryon';
-import { abortableSleep, createTryOnClient } from '../tryOnClient';
+import { abortableSleep, createTryOnClient, withTimeout } from '../tryOnClient';
 import type { FetchLike, FetchResponseLike } from '../tryOnClient';
 
 const BASE = 'https://proxy.example.com';
@@ -71,7 +71,13 @@ describe('createTryOnClient', () => {
   it('fails fast when the submit request is rejected (no retry of a paid call)', async () => {
     const { fetchFn, calls } = scriptedFetch([res({ error: 'rate_limited' }, 429)]);
     const client = createTryOnClient({ baseUrl: BASE, fetchFn, sleep: noSleep });
-    await expectCode(client.run(REQUEST), 'server');
+    await expectCode(client.run(REQUEST), 'rate_limited');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('says that a submit without an answer may have been accepted (and paid for)', async () => {
+    const { fetchFn, calls } = scriptedFetch([new Error('connection lost')]);
+    await expectCode(createTryOnClient({ baseUrl: BASE, fetchFn, sleep: noSleep }).run(REQUEST), 'unconfirmed');
     expect(calls).toHaveLength(1);
   });
 
@@ -137,6 +143,51 @@ describe('createTryOnClient', () => {
     expect(clock).toBe(6000);
   });
 
+  it('checks once more after the deadline before giving up (the phone may have slept)', async () => {
+    let clock = 0;
+    const { fetchFn, calls } = scriptedFetch([res({ status: 'pending' }), res({ status: 'completed', output: [OUTPUT] })]);
+    const client = createTryOnClient({
+      baseUrl: BASE,
+      fetchFn,
+      now: () => clock,
+      sleep: async () => { clock += 600_000; },
+      timeoutMs: 5000,
+    });
+    await expect(client.waitForResult('j', { checkNow: true })).resolves.toBe(OUTPUT);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('retries a failed final check instead of reporting a timeout', async () => {
+    let clock = 0;
+    const { fetchFn } = scriptedFetch([new Error('offline'), res({ error: 'rate_limited' }, 429), res({ status: 'completed', output: [OUTPUT] })]);
+    const client = createTryOnClient({ baseUrl: BASE, fetchFn, now: () => clock, sleep: async () => { clock += 600_000; } });
+    await expect(client.waitForResult('j')).resolves.toBe(OUTPUT);
+  });
+
+  it('limits every request: a hanging submit times out, a hanging status check is retried', async () => {
+    const hang: FetchLike = () => new Promise(() => {});
+    await expectCode(createTryOnClient({ baseUrl: BASE, fetchFn: hang, submitTimeoutMs: 5 }).submit(REQUEST), 'unconfirmed');
+
+    let polls = 0;
+    const fetchFn: FetchLike = async (url, init) => {
+      polls += 1;
+      return polls === 1 ? hang(url, init) : res({ status: 'completed', output: [OUTPUT] });
+    };
+    const client = createTryOnClient({ baseUrl: BASE, fetchFn, sleep: noSleep, requestTimeoutMs: 5 });
+    await expect(client.waitForResult('j')).resolves.toBe(OUTPUT);
+    expect(polls).toBe(2);
+  });
+
+  it('sends reports without retrying', async () => {
+    const { fetchFn, calls } = scriptedFetch([res({ ok: true }, 202), res({ error: 'invalid_report' }, 400)]);
+    const client = createTryOnClient({ baseUrl: BASE, fetchFn });
+    await client.report({ id: 'j', reason: 'other', comment: '  odd hands ' });
+    expect(calls[0]).toMatchObject({ url: `${BASE}/v1/reports`, method: 'POST' });
+    expect(JSON.parse(calls[0].body ?? '')).toEqual({ id: 'j', reason: 'other', comment: 'odd hands' });
+    await expectCode(client.report({ reason: 'offensive' }), 'server');
+    expect(calls).toHaveLength(2);
+  });
+
   it('stops polling as soon as the AbortSignal fires', async () => {
     const controller = new AbortController();
     let polls = 0;
@@ -166,6 +217,34 @@ describe('createTryOnClient', () => {
       throw new Error('The operation was aborted');
     };
     await expectCode(createTryOnClient({ baseUrl: BASE, fetchFn }).run(REQUEST, { signal: controller.signal }), 'aborted');
+  });
+});
+
+describe('withTimeout', () => {
+  it('passes the abort on and leaves no listener behind', async () => {
+    const controller = new AbortController();
+    const remove = jest.spyOn(controller.signal, 'removeEventListener');
+    await expect(withTimeout(1000, controller.signal, async () => 'done')).resolves.toBe('done');
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
+
+    let inner: AbortSignal | undefined;
+    const running = withTimeout(1000, controller.signal, (signal) => {
+      inner = signal;
+      return new Promise(() => {});
+    });
+    controller.abort();
+    await expect(running).rejects.toMatchObject({ code: 'aborted' });
+    expect(inner?.aborted).toBe(true);
+  });
+
+  it('aborts the task when the time is up', async () => {
+    let inner: AbortSignal | undefined;
+    const running = withTimeout(5, undefined, (signal) => {
+      inner = signal;
+      return new Promise(() => {});
+    });
+    await expect(running).rejects.toMatchObject({ code: 'timeout', transient: true });
+    expect(inner?.aborted).toBe(true);
   });
 });
 

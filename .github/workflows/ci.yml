@@ -28,3 +28,24 @@ jobs:
         run: npm run typecheck
       - name: Test
         run: npm test
+
+  # 型別與測試都過，Metro 打包仍可能失敗（例如平台專用檔案或資產解析），所以兩個平台都實際打包一次。
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, android]
+    env:
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Export ${{ matrix.platform }} bundle
+        run: npx --no-install expo export --platform ${{ matrix.platform }} --output-dir dist

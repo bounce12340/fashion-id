@@ -16,6 +16,8 @@ export default function RootLayout() {
           <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
           <Stack.Screen name="manage-photos" options={{ presentation: 'modal' }} />
           <Stack.Screen name="share-id" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="tryon-history" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="size-charts" options={{ presentation: 'modal' }} />
         </Stack>
       </ProfileProvider>
     </LanguageProvider>

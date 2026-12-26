@@ -27,7 +27,7 @@ export function formatMeasurement(value: number, unit: Unit): string {
 export const MEASUREMENT_FIELDS = ['bust', 'waist', 'hips', 'height', 'shoulderWidth', 'armLength'] as const;
 export type MeasurementField = (typeof MEASUREMENT_FIELDS)[number];
 
-export const REQUIRED_MEASUREMENTS: readonly MeasurementField[] = ['bust', 'waist', 'hips', 'height'];
+export const REQUIRED_MEASUREMENTS: readonly MeasurementField[] = ['bust', 'waist', 'hips'];
 
 export interface NumericRange {
   min: number;
@@ -124,13 +124,12 @@ export function validateProfileForm(input: ProfileFormInput): ProfileFormResult 
     else if (result.value !== undefined) values[field] = result.value;
   }
 
-  const { bust, waist, hips, height } = values;
+  const { bust, waist, hips } = values;
   if (
     Object.keys(errors).length > 0 ||
     bust === undefined ||
     waist === undefined ||
-    hips === undefined ||
-    height === undefined
+    hips === undefined
   ) {
     return { ok: false, errors };
   }
@@ -143,7 +142,7 @@ export function validateProfileForm(input: ProfileFormInput): ProfileFormResult 
       bust,
       waist,
       hips,
-      height,
+      height: values.height,
       shoulderWidth: values.shoulderWidth,
       armLength: values.armLength,
       bodyRatio: input.bodyRatio,

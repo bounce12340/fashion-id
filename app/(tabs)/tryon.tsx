@@ -1,24 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { env } from '@/config/env';
 import { GARMENT_CATEGORIES, isTryOnError } from '@/domain/tryon';
-import type { GarmentCategory } from '@/domain/tryon';
+import type { GarmentCategory, TryOnErrorCode } from '@/domain/tryon';
 import { isHttpsUrl } from '@/domain/url';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { categoryLabel, tryOnErrorMessage } from '@/i18n/format';
-import type { Translations } from '@/i18n/translations';
-import { openExternalUrl, pickImage, saveImageToLibrary, shareImage } from '@/services/device';
+import { openExternalUrl, pickImage } from '@/services/device';
 import { grantTryOnConsent, hasTryOnConsent } from '@/services/storage';
-import { runTryOn } from '@/services/tryon';
+import { cancelTryOn, getPendingTryOn, isTryOnConfigured, listTryOnHistory, resumeTryOn, runTryOn } from '@/services/tryon';
+import type { TryOnOutcome } from '@/services/tryon';
 import { useProfile } from '@/state/ProfileProvider';
 import { Colors } from '@/theme/colors';
 import { TryOnConsentModal } from '@/ui/TryOnConsentModal';
+import { TryOnResultView } from '@/ui/TryOnResultView';
 
-interface TryOnResult {
-  imageUrl: string;
-  /** The product link the user pasted, if that is how the garment was provided. */
-  shopUrl: string | null;
-}
+type Phase = 'idle' | 'generating' | 'resuming';
 
 export default function TryOnScreen() {
   const { t } = useLanguage();
@@ -26,123 +25,242 @@ export default function TryOnScreen() {
   const [productUrl, setProductUrl] = useState('');
   const [garmentImage, setGarmentImage] = useState<string | null>(null);
   const [category, setCategory] = useState<GarmentCategory>('tops');
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<TryOnResult | null>(null);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [error, setError] = useState<TryOnErrorCode | null>(null);
+  /** An already paid job is still waiting to be continued or discarded. */
+  const [unfinished, setUnfinished] = useState(false);
+  const [result, setResult] = useState<TryOnOutcome | null>(null);
   const [pickedModelPhoto, setPickedModelPhoto] = useState<string | null>(null);
   const [consentVisible, setConsentVisible] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
+  // Refs, because a second tap can arrive before React has re-rendered the disabled button.
+  const starting = useRef(false);
+  const following = useRef(false);
 
   const modelPhoto = pickedModelPhoto ?? profile?.photos.front ?? null;
+  const loading = phase !== 'idle';
+  const locked = loading || !isTryOnConfigured;
 
-  // Stop polling when the screen goes away (account deleted, navigator unmounted).
-  // Switching tabs keeps this screen mounted on purpose, so a running try-on can finish.
-  useEffect(() => () => abortRef.current?.abort(), []);
+  /** Shows the progress and outcome of a try-on. It keeps running in the service if this screen goes away. */
+  const follow = useCallback(async (kind: Phase, work: () => Promise<TryOnOutcome | null>) => {
+    if (following.current) return;
+    following.current = true;
+    setPhase(kind);
+    setError(null);
+    setUnfinished(false);
+    try {
+      const outcome = await work();
+      if (outcome) setResult(outcome);
+    } catch (failure) {
+      const code = isTryOnError(failure) ? failure.code : 'server';
+      if (code !== 'aborted') {
+        setError(code);
+        setUnfinished((await getPendingTryOn().catch(() => null)) !== null);
+      }
+    } finally {
+      following.current = false;
+      setPhase('idle');
+    }
+  }, []);
 
-  async function pick(onPicked: (uri: string) => void, aspect?: [number, number]) {
-    const picked = await pickImage({ aspect });
-    if (picked.status === 'denied') Alert.alert(t.tryon_permissionNeeded, t.tryon_permissionMsg);
+  const resume = useCallback(async () => {
+    if (!isTryOnConfigured || following.current) return;
+    if (await getPendingTryOn().catch(() => null)) await follow('resuming', resumeTryOn);
+    else setUnfinished(false);
+  }, [follow]);
+
+  // Continue a job left over from the last session, and again whenever the app returns to the foreground.
+  useEffect(() => {
+    void resume();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void resume();
+    });
+    return () => subscription.remove();
+  }, [resume]);
+
+  // The result is shown from its history file, which the user can delete on the history screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (!result?.savedToHistory) return;
+      listTryOnHistory().then(
+        (items) => {
+          if (!items.some((item) => item.id === result.id)) setResult((current) => (current === result ? null : current));
+        },
+        () => undefined, // An unreadable list does not mean that the file is gone.
+      );
+    }, [result]),
+  );
+
+  async function pick(onPicked: (uri: string) => void) {
+    const picked = await pickImage();
+    if (picked.status === 'failed') Alert.alert(t.photos_pickFailed);
     if (picked.status === 'picked') onPicked(picked.uri);
   }
 
-  async function handleGenerate() {
+  /** Runs one start attempt at a time, including the checks before it. */
+  async function startOnce(work: () => Promise<void>) {
+    if (starting.current || following.current) return;
+    starting.current = true;
+    try {
+      await work();
+    } finally {
+      starting.current = false;
+    }
+  }
+
+  function handleGenerate() {
     if (!modelPhoto) { Alert.alert(t.tryon_noModelPhoto, t.tryon_noModelPhotoMsg); return; }
     if (!productUrl.trim() && !garmentImage) { Alert.alert(t.tryon_addClothing, t.tryon_addClothingMsg); return; }
     if (!garmentImage && !isHttpsUrl(productUrl)) { Alert.alert(t.tryon_invalidUrl, t.tryon_invalidUrlMsg); return; }
-    // Body photos are about to leave the device: require explicit, persisted consent first.
-    if (!(await hasTryOnConsent())) { setConsentVisible(true); return; }
-    await startTryOn(modelPhoto);
+    void startOnce(async () => {
+      // A new job would replace the unfinished one, which has already been paid for.
+      if (await getPendingTryOn().catch(() => null)) { setUnfinished(true); return; }
+      // Body photos are about to leave the device: require explicit, persisted consent first.
+      if (!(await hasTryOnConsent().catch(() => false))) { setConsentVisible(true); return; }
+      await generate(modelPhoto);
+    });
   }
 
-  async function handleConsentAccept() {
-    await grantTryOnConsent();
-    setConsentVisible(false);
-    if (modelPhoto) await startTryOn(modelPhoto);
+  function handleConsentAccept() {
+    void startOnce(async () => {
+      try {
+        await grantTryOnConsent();
+      } catch {
+        Alert.alert(t.common_error);
+        return;
+      }
+      setConsentVisible(false);
+      if (modelPhoto) await generate(modelPhoto);
+    });
   }
 
-  async function startTryOn(modelPhotoUri: string) {
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const url = productUrl.trim();
-    setLoading(true);
-    setResult(null);
+  function generate(modelPhotoUri: string) {
+    return follow('generating', () =>
+      runTryOn({
+        modelPhotoUri,
+        garment: garmentImage ? { kind: 'file', uri: garmentImage } : { kind: 'url', url: productUrl.trim() },
+        category,
+      }),
+    );
+  }
+
+  async function handleCancel() {
     try {
-      const imageUrl = await runTryOn(
-        {
-          modelPhotoUri,
-          garment: garmentImage ? { kind: 'file', uri: garmentImage } : { kind: 'url', url },
-          category,
-        },
-        controller.signal,
-      );
-      setResult({ imageUrl, shopUrl: garmentImage ? null : url });
-    } catch (error) {
-      const code = isTryOnError(error) ? error.code : 'server';
-      if (code !== 'aborted') Alert.alert(t.tryon_failedTitle, tryOnErrorMessage(t, code));
-    } finally {
-      if (abortRef.current === controller) abortRef.current = null;
-      setLoading(false);
+      await cancelTryOn();
+      setUnfinished(false);
+      setError(null);
+    } catch {
+      Alert.alert(t.common_error);
     }
+  }
+
+  async function handleOpenPrivacy(url: string) {
+    if (!(await openExternalUrl(url))) Alert.alert(t.common_linkFailed);
   }
 
   function handleReset() { setResult(null); setProductUrl(''); setGarmentImage(null); }
 
+  const { privacyPolicyUrl } = env;
+
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Text style={styles.pageTitle}>{t.tryon_title}</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.pageTitle}>{t.tryon_title}</Text>
+          <TouchableOpacity onPress={() => router.push('/tryon-history')} hitSlop={12} accessibilityRole="button">
+            <Text style={styles.historyLink}>{t.history_label} ›</Text>
+          </TouchableOpacity>
+        </View>
         <Text style={styles.subtitle}>{t.tryon_subtitle}</Text>
 
+        {!isTryOnConfigured && (
+          <View style={styles.notice}>
+            <Text style={styles.noticeTitle}>{t.tryon_unavailableTitle}</Text>
+            <Text style={styles.noticeText}>{t.tryon_errNotConfigured}</Text>
+          </View>
+        )}
+
         {result ? (
-          <ResultView result={result} onReset={handleReset} t={t} />
+          <>
+            <Text style={styles.resultLabel}>{t.tryon_result}</Text>
+            <TryOnResultView tryOnId={result.id} imageUri={result.imageUri} shopUrl={result.shopUrl} />
+            {!result.savedToHistory && <Text style={styles.noticeText}>{t.tryon_notInHistory}</Text>}
+            <TouchableOpacity style={styles.secondaryBtn} onPress={handleReset} accessibilityRole="button">
+              <Text style={styles.secondaryText}>{t.tryon_tryAnother}</Text>
+            </TouchableOpacity>
+          </>
         ) : (
           <>
             <Text style={styles.label}>{t.tryon_modelPhoto}</Text>
-            <TouchableOpacity style={styles.modelPhotoBtn} onPress={() => pick(setPickedModelPhoto, [3, 4])} disabled={loading}>
+            <TouchableOpacity style={styles.modelPhotoBtn} onPress={() => pick(setPickedModelPhoto)} disabled={locked} accessibilityRole="button" accessibilityLabel={t.tryon_addModelPhoto}>
               {modelPhoto
-                ? <Image source={{ uri: modelPhoto }} style={styles.modelPhotoPreview} resizeMode="cover" />
+                ? <Image source={{ uri: modelPhoto }} style={styles.preview} resizeMode="contain" />
                 : <Text style={styles.uploadBtnText}>{t.tryon_addModelPhoto}</Text>}
             </TouchableOpacity>
 
             <Text style={styles.label}>{t.tryon_clothingItem}</Text>
-            <View style={styles.inputRow}>
-              <TextInput
-                style={styles.urlInput} value={productUrl}
-                onChangeText={(v) => { setProductUrl(v); setGarmentImage(null); }}
-                placeholder={t.tryon_urlPlaceholder} placeholderTextColor={Colors.medGray}
-                autoCapitalize="none" autoCorrect={false} keyboardType="url" editable={!loading}
-              />
-            </View>
+            <TextInput
+              style={styles.urlInput} value={productUrl}
+              onChangeText={(v) => { setProductUrl(v); setGarmentImage(null); }}
+              placeholder={t.tryon_urlPlaceholder} placeholderTextColor={Colors.medGray} accessibilityLabel={t.tryon_urlPlaceholder}
+              autoCapitalize="none" autoCorrect={false} keyboardType="url" editable={!locked}
+            />
             <Text style={styles.orDivider}>{t.tryon_or}</Text>
             <TouchableOpacity
-              style={styles.uploadBtn} disabled={loading}
+              style={styles.uploadBtn} disabled={locked} accessibilityRole="button" accessibilityLabel={t.tryon_uploadGarment}
               onPress={() => pick((uri) => { setGarmentImage(uri); setProductUrl(''); })}
             >
-              {garmentImage ? <Image source={{ uri: garmentImage }} style={styles.garmentPreview} /> : <Text style={styles.uploadBtnText}>{t.tryon_uploadGarment}</Text>}
+              {garmentImage ? <Image source={{ uri: garmentImage }} style={styles.preview} resizeMode="contain" /> : <Text style={styles.uploadBtnText}>{t.tryon_uploadGarment}</Text>}
             </TouchableOpacity>
 
             <Text style={styles.label}>{t.tryon_category}</Text>
             <View style={styles.categoryRow}>
               {GARMENT_CATEGORIES.map((cat) => (
-                <TouchableOpacity key={cat} style={[styles.catBtn, category === cat && styles.catBtnActive]} onPress={() => setCategory(cat)} disabled={loading}>
+                <TouchableOpacity
+                  key={cat} style={[styles.catBtn, category === cat && styles.catBtnActive]} onPress={() => setCategory(cat)} disabled={locked}
+                  accessibilityRole="button" accessibilityState={{ selected: category === cat }}
+                >
                   <Text style={[styles.catBtnText, category === cat && styles.catBtnTextActive]}>{categoryLabel(t, cat)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
 
-            <TouchableOpacity style={[styles.generateBtn, loading && styles.generateBtnLoading]} onPress={handleGenerate} disabled={loading}>
-              {loading ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <ActivityIndicator color={Colors.white} />
-                  <Text style={styles.generateBtnText}>{t.tryon_generating}</Text>
-                </View>
-              ) : <Text style={styles.generateBtnText}>{t.tryon_generate}</Text>}
-            </TouchableOpacity>
+            {error ? (
+              <View style={[styles.notice, styles.noticeError]} accessibilityLiveRegion="polite">
+                <Text style={styles.noticeTitle}>{t.tryon_failedTitle}</Text>
+                <Text style={styles.noticeText}>{tryOnErrorMessage(t, error)}</Text>
+              </View>
+            ) : null}
+
+            {unfinished ? (
+              <View style={styles.notice}>
+                <Text style={styles.noticeTitle}>{t.tryon_pendingTitle}</Text>
+                <Text style={styles.noticeText}>{t.tryon_pendingMsg}</Text>
+                <TouchableOpacity style={[styles.generateBtn, styles.continueBtn]} onPress={resume} accessibilityRole="button">
+                  <Text style={styles.generateBtnText}>{t.tryon_pendingContinue}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.secondaryBtn} onPress={handleCancel} accessibilityRole="button">
+                  <Text style={styles.secondaryText}>{t.tryon_pendingDiscard}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={[styles.generateBtn, locked && styles.generateBtnDisabled]} onPress={handleGenerate} disabled={locked}
+                accessibilityRole="button" accessibilityState={{ disabled: locked, busy: loading }}
+              >
+                {loading ? (
+                  <View style={styles.loadingRow}>
+                    <ActivityIndicator color={Colors.white} />
+                    <Text style={styles.generateBtnText}>{phase === 'resuming' ? t.tryon_resuming : t.tryon_generating}</Text>
+                  </View>
+                ) : <Text style={styles.generateBtnText}>{t.tryon_generate}</Text>}
+              </TouchableOpacity>
+            )}
 
             {loading && (
               <>
                 <Text style={styles.loadingNote}>{t.tryon_loadingNote}</Text>
-                <TouchableOpacity style={styles.tryAnotherBtn} onPress={() => abortRef.current?.abort()}>
-                  <Text style={styles.tryAnotherText}>{t.common_cancel}</Text>
+                <TouchableOpacity style={styles.secondaryBtn} onPress={handleCancel} accessibilityRole="button">
+                  <Text style={styles.secondaryText}>{t.common_cancel}</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -157,97 +275,49 @@ export default function TryOnScreen() {
         )}
       </ScrollView>
 
-      <TryOnConsentModal visible={consentVisible} onAccept={handleConsentAccept} onDecline={() => setConsentVisible(false)} />
+      <TryOnConsentModal
+        visible={consentVisible}
+        onAccept={handleConsentAccept}
+        onDecline={() => setConsentVisible(false)}
+        onOpenPrivacy={privacyPolicyUrl ? () => handleOpenPrivacy(privacyPolicyUrl) : undefined}
+      />
     </SafeAreaView>
-  );
-}
-
-function ResultView({ result, onReset, t }: { result: TryOnResult; onReset: () => void; t: Translations }) {
-  const [busy, setBusy] = useState(false);
-  const shopUrl = result.shopUrl;
-
-  async function handleSave() {
-    setBusy(true);
-    try {
-      const outcome = await saveImageToLibrary(result.imageUrl);
-      if (outcome === 'saved') Alert.alert(t.tryon_saved);
-      else Alert.alert(t.tryon_permissionNeeded, t.tryon_permissionMsg);
-    } catch {
-      Alert.alert(t.tryon_saveFailed);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleShare() {
-    setBusy(true);
-    try {
-      const outcome = await shareImage(result.imageUrl);
-      if (outcome === 'unavailable') Alert.alert(t.tryon_shareUnavailable);
-    } catch {
-      Alert.alert(t.tryon_shareFailed);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <View>
-      <Text style={styles.resultLabel}>{t.tryon_result}</Text>
-      <Image source={{ uri: result.imageUrl }} style={styles.resultImage} resizeMode="cover" />
-      <View style={[styles.resultActions, busy && styles.resultActionsBusy]}>
-        <TouchableOpacity style={styles.resultBtn} onPress={handleSave} disabled={busy}>
-          <Text style={styles.resultBtnText}>{t.tryon_save}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.resultBtn} onPress={handleShare} disabled={busy}>
-          <Text style={styles.resultBtnText}>{t.tryon_share}</Text>
-        </TouchableOpacity>
-        {shopUrl ? (
-          <TouchableOpacity style={[styles.resultBtn, styles.shopBtn]} onPress={() => openExternalUrl(shopUrl)}>
-            <Text style={[styles.resultBtnText, { color: Colors.white }]}>{t.tryon_shop}</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
-      <TouchableOpacity style={styles.tryAnotherBtn} onPress={onReset}>
-        <Text style={styles.tryAnotherText}>{t.tryon_tryAnother}</Text>
-      </TouchableOpacity>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.ivory },
   scroll: { padding: 20, paddingBottom: 48 },
-  pageTitle: { fontSize: 12, letterSpacing: 4, fontWeight: '700', color: Colors.black, marginBottom: 4 },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 4 },
+  pageTitle: { fontSize: 12, letterSpacing: 4, fontWeight: '700', color: Colors.black },
+  historyLink: { fontSize: 13, color: Colors.medGray },
   subtitle: { fontSize: 14, color: Colors.medGray, marginBottom: 28 },
   label: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.medGray, marginBottom: 10 },
-  inputRow: { marginBottom: 8 },
-  urlInput: { borderWidth: 1, borderColor: Colors.lightGray, borderRadius: 4, padding: 14, fontSize: 14, color: Colors.black, backgroundColor: Colors.white },
+  modelPhotoBtn: { borderWidth: 1, borderColor: Colors.lightGray, borderStyle: 'dashed', borderRadius: 4, height: 200, justifyContent: 'center', alignItems: 'center', marginBottom: 28, overflow: 'hidden' },
+  preview: { width: '100%', height: '100%' },
+  urlInput: { borderWidth: 1, borderColor: Colors.lightGray, borderRadius: 4, padding: 14, fontSize: 14, color: Colors.black, backgroundColor: Colors.white, marginBottom: 8 },
   orDivider: { textAlign: 'center', color: Colors.medGray, fontSize: 12, marginVertical: 12 },
-  uploadBtn: { borderWidth: 1, borderColor: Colors.lightGray, borderStyle: 'dashed', borderRadius: 4, height: 100, justifyContent: 'center', alignItems: 'center', marginBottom: 28, overflow: 'hidden' },
+  uploadBtn: { borderWidth: 1, borderColor: Colors.lightGray, borderStyle: 'dashed', borderRadius: 4, height: 120, justifyContent: 'center', alignItems: 'center', marginBottom: 28, overflow: 'hidden' },
   uploadBtnText: { color: Colors.medGray, fontSize: 14 },
-  garmentPreview: { width: '100%', height: '100%' },
   categoryRow: { flexDirection: 'row', gap: 8, marginBottom: 28 },
   catBtn: { flex: 1, paddingVertical: 10, borderWidth: 1, borderColor: Colors.lightGray, borderRadius: 20, alignItems: 'center' },
   catBtnActive: { backgroundColor: Colors.black, borderColor: Colors.black },
   catBtnText: { fontSize: 11, color: Colors.medGray, fontWeight: '600' },
   catBtnTextActive: { color: Colors.white },
+  notice: { backgroundColor: Colors.white, borderRadius: 8, borderLeftWidth: 3, borderLeftColor: Colors.gold, padding: 16, marginBottom: 20 },
+  noticeError: { borderLeftColor: Colors.error },
+  noticeTitle: { fontSize: 14, fontWeight: '700', color: Colors.black, marginBottom: 6 },
+  noticeText: { fontSize: 13, color: Colors.medGray, lineHeight: 20 },
   generateBtn: { backgroundColor: Colors.black, padding: 16, borderRadius: 2, alignItems: 'center', marginBottom: 12 },
-  generateBtnLoading: { backgroundColor: Colors.medGray },
+  continueBtn: { marginTop: 16, marginBottom: 0 },
+  generateBtnDisabled: { backgroundColor: Colors.medGray },
   generateBtnText: { color: Colors.white, fontSize: 14, fontWeight: '600', letterSpacing: 1 },
-  loadingNote: { textAlign: 'center', color: Colors.medGray, fontSize: 12 },
+  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  loadingNote: { textAlign: 'center', color: Colors.medGray, fontSize: 12, lineHeight: 18 },
+  secondaryBtn: { padding: 16, alignItems: 'center' },
+  secondaryText: { color: Colors.medGray, fontSize: 13 },
   infoBox: { backgroundColor: Colors.white, borderRadius: 8, padding: 16, marginTop: 8 },
   infoTitle: { fontWeight: '700', fontSize: 13, color: Colors.black, marginBottom: 8 },
   infoText: { fontSize: 13, color: Colors.medGray, lineHeight: 20, marginBottom: 4 },
   resultLabel: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.gold, marginBottom: 12 },
-  resultImage: { width: '100%', aspectRatio: 0.7, borderRadius: 8, marginBottom: 16 },
-  resultActions: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  resultActionsBusy: { opacity: 0.5 },
-  resultBtn: { flex: 1, paddingVertical: 12, borderWidth: 1, borderColor: Colors.lightGray, borderRadius: 4, alignItems: 'center' },
-  shopBtn: { backgroundColor: Colors.black, borderColor: Colors.black },
-  resultBtnText: { fontSize: 13, fontWeight: '600', color: Colors.black },
-  tryAnotherBtn: { padding: 16, alignItems: 'center' },
-  tryAnotherText: { color: Colors.medGray, fontSize: 13 },
-  modelPhotoBtn: { borderWidth: 1, borderColor: Colors.lightGray, borderStyle: 'dashed', borderRadius: 4, height: 140, justifyContent: 'center', alignItems: 'center', marginBottom: 28, overflow: 'hidden' },
-  modelPhotoPreview: { width: '100%', height: '100%' },
 });

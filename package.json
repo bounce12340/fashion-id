@@ -7,8 +7,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
-    "test": "jest && node --test server/handler.test.mjs",
-    "proxy": "node server/node.mjs"
+    "test": "jest && node --test server/*.test.mjs scripts/*.test.mjs",
+    "proxy": "node server/node.mjs",
+    "eas-build-pre-install": "node scripts/check-release-env.mjs"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

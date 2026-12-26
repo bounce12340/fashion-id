@@ -1,5 +1,5 @@
-import { TryOnError } from '@/domain/tryon';
-import type { GarmentCategory } from '@/domain/tryon';
+import { TryOnError, isTryOnError, normalizeReport, tryOnErrorFromResponse } from '@/domain/tryon';
+import type { GarmentCategory, TryOnReport } from '@/domain/tryon';
 import { isHttpsUrl } from '@/domain/url';
 
 /**
@@ -7,6 +7,7 @@ import { isHttpsUrl } from '@/domain/url';
  *
  *   POST {baseUrl}/v1/tryon        { modelImage, garmentImage, category } -> { id }
  *   GET  {baseUrl}/v1/tryon/{id}   -> { status: 'pending' | 'completed' | 'failed', output?: string[], error?: string }
+ *   POST {baseUrl}/v1/reports      { id?, reason, comment? } -> { ok: true }
  *
  * This file is dependency-free (fetch / sleep / clock are injected) so it can be unit tested in Node.
  */
@@ -14,7 +15,7 @@ import { isHttpsUrl } from '@/domain/url';
 export interface TryOnRequest {
   /** `data:image/...;base64,...` or an https URL. */
   modelImage: string;
-  /** `data:image/...;base64,...` or an https URL. */
+  /** `data:image/...;base64,...`, or the https URL of an image or a product page. */
   garmentImage: string;
   category: GarmentCategory;
 }
@@ -38,14 +39,30 @@ export interface TryOnClientOptions {
   pollIntervalMs?: number;
   /** Total time allowed for polling before giving up. */
   timeoutMs?: number;
+  /** Limit for the submit request, which uploads the photos. */
+  submitTimeoutMs?: number;
+  /** Limit for every other request (status check, report). */
+  requestTimeoutMs?: number;
   /** How many consecutive transient polling failures (network, 5xx, 429) are tolerated. */
   maxTransientFailures?: number;
 }
 
 export interface TryOnClient {
   readonly configured: boolean;
-  /** Resolves with the https URL of the generated image. Rejects with a TryOnError. */
+  /**
+   * Starts a (paid) generation and resolves with its job id. Never retried.
+   * Rejects with 'unconfirmed' when no answer arrives, because the job may have been accepted anyway.
+   */
+  submit(request: TryOnRequest, options?: { signal?: AbortSignal }): Promise<string>;
+  /**
+   * Polls a job until it is done and resolves with the https URL of the generated image.
+   * `checkNow` skips the first pause (resuming a job that is probably finished).
+   */
+  waitForResult(jobId: string, options?: { signal?: AbortSignal; checkNow?: boolean }): Promise<string>;
+  /** `submit` + `waitForResult`. */
   run(request: TryOnRequest, options?: { signal?: AbortSignal }): Promise<string>;
+  /** Reports a generated image to the operator. */
+  report(report: TryOnReport): Promise<void>;
 }
 
 export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -66,12 +83,43 @@ export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> 
   });
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+/**
+ * Runs `task` with a signal that fires when the caller aborts or after `ms`, whichever comes first.
+ * React Native has no AbortSignal.any / AbortSignal.timeout, hence the manual wiring.
+ */
+export function withTimeout<T>(
+  ms: number,
+  signal: AbortSignal | undefined,
+  task: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new TryOnError('aborted'));
+      return;
+    }
+    const controller = new AbortController();
+    const cleanUp = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    // Reject before aborting, so the task's own abort error cannot win the race.
+    const onAbort = () => {
+      cleanUp();
+      reject(new TryOnError('aborted'));
+      controller.abort();
+    };
+    const timer = setTimeout(() => {
+      cleanUp();
+      reject(new TryOnError('timeout', `no answer within ${ms} ms`, true));
+      controller.abort();
+    }, ms);
+    signal?.addEventListener('abort', onAbort);
+    task(controller.signal).then(resolve, reject).finally(cleanUp);
+  });
 }
 
-function isTransientStatus(status: number): boolean {
-  return status === 429 || status >= 500;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }
 
 export function createTryOnClient(options: TryOnClientOptions): TryOnClient {
@@ -82,71 +130,86 @@ export function createTryOnClient(options: TryOnClientOptions): TryOnClient {
     now = () => Date.now(),
     pollIntervalMs = 3000,
     timeoutMs = 180_000,
+    submitTimeoutMs = 60_000,
+    requestTimeoutMs = 20_000,
     maxTransientFailures = 3,
   } = options;
 
-  async function requestJson(
-    url: string,
-    init: { method: string; body?: string },
+  function requestJson(
+    path: string,
+    init: { method: string; body?: string; timeoutMs: number },
     signal?: AbortSignal,
   ): Promise<Record<string, unknown>> {
-    if (signal?.aborted) throw new TryOnError('aborted');
+    return withTimeout(init.timeoutMs, signal, async (requestSignal) => {
+      if (!baseUrl) throw new TryOnError('not_configured');
 
-    let response: FetchResponseLike;
-    try {
-      response = await fetchFn(url, {
-        method: init.method,
-        headers: init.body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
-        body: init.body,
-        signal,
-      });
-    } catch (error) {
-      if (signal?.aborted) throw new TryOnError('aborted');
-      throw new TryOnError('network', error instanceof Error ? error.message : undefined, true);
-    }
+      let response: FetchResponseLike;
+      try {
+        response = await fetchFn(`${baseUrl}${path}`, {
+          method: init.method,
+          headers: init.body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+          body: init.body,
+          signal: requestSignal,
+        });
+      } catch (error) {
+        throw new TryOnError('network', error instanceof Error ? error.message : undefined, true);
+      }
 
-    let payload: unknown = null;
-    try {
-      payload = await response.json();
-    } catch {
-      payload = null;
-    }
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
 
-    if (!response.ok) {
-      const detail = isRecord(payload) && typeof payload.error === 'string' ? payload.error : undefined;
-      throw new TryOnError(
-        'server',
-        `HTTP ${response.status}${detail ? ` ${detail}` : ''}`,
-        isTransientStatus(response.status),
-      );
-    }
-    if (!isRecord(payload)) throw new TryOnError('invalid_response', 'body is not a JSON object');
-    return payload;
+      if (!response.ok) {
+        throw tryOnErrorFromResponse(
+          response.status,
+          isRecord(payload) && typeof payload.error === 'string' ? payload.error : undefined,
+        );
+      }
+      if (!isRecord(payload)) throw new TryOnError('invalid_response', 'body is not a JSON object');
+      return payload;
+    });
   }
 
-  async function run(request: TryOnRequest, { signal }: { signal?: AbortSignal } = {}): Promise<string> {
-    if (!baseUrl) throw new TryOnError('not_configured');
-
-    // Submitting is not idempotent (each call starts a paid generation), so it is never retried.
+  async function submit(request: TryOnRequest, { signal }: { signal?: AbortSignal } = {}): Promise<string> {
     const submitted = await requestJson(
-      `${baseUrl}/v1/tryon`,
-      { method: 'POST', body: JSON.stringify(request) },
+      '/v1/tryon',
+      { method: 'POST', body: JSON.stringify(request), timeoutMs: submitTimeoutMs },
       signal,
-    );
-    const jobId = submitted.id;
-    if (typeof jobId !== 'string' || jobId === '') throw new TryOnError('invalid_response', 'missing job id');
+    ).catch((error: unknown) => {
+      if (isTryOnError(error) && (error.code === 'network' || error.code === 'timeout')) {
+        throw new TryOnError('unconfirmed', error.message);
+      }
+      throw error;
+    });
+    if (typeof submitted.id !== 'string' || submitted.id === '') throw new TryOnError('invalid_response', 'missing job id');
+    return submitted.id;
+  }
 
-    const statusUrl = `${baseUrl}/v1/tryon/${encodeURIComponent(jobId)}`;
+  async function waitForResult(
+    jobId: string,
+    { signal, checkNow = false }: { signal?: AbortSignal; checkNow?: boolean } = {},
+  ): Promise<string> {
     const deadline = now() + timeoutMs;
     let transientFailures = 0;
+    let pause = !checkNow;
 
     for (;;) {
-      await sleep(pollIntervalMs, signal);
-      if (now() > deadline) throw new TryOnError('timeout');
+      if (pause) await sleep(pollIntervalMs, signal);
+      pause = true;
+      // Read before the check: the phone may have slept past the deadline while the job finished, so
+      // "too late" only counts once a check made after the deadline still says "pending".
+      const isLastCheck = now() > deadline;
 
       let job: Record<string, unknown>;
       try {
-        job = await requestJson(statusUrl, { method: 'GET' }, signal);
+        job = await requestJson(
+          `/v1/tryon/${encodeURIComponent(jobId)}`,
+          { method: 'GET', timeoutMs: requestTimeoutMs },
+          signal,
+        );
       } catch (error) {
         const retryable = error instanceof TryOnError && error.transient;
         if (retryable && ++transientFailures <= maxTransientFailures) continue;
@@ -154,7 +217,10 @@ export function createTryOnClient(options: TryOnClientOptions): TryOnClient {
       }
       transientFailures = 0;
 
-      if (job.status === 'pending') continue;
+      if (job.status === 'pending') {
+        if (isLastCheck) throw new TryOnError('timeout');
+        continue;
+      }
       if (job.status === 'failed') {
         throw new TryOnError('failed', typeof job.error === 'string' ? job.error : undefined);
       }
@@ -169,5 +235,17 @@ export function createTryOnClient(options: TryOnClientOptions): TryOnClient {
     }
   }
 
-  return { configured: Boolean(baseUrl), run };
+  async function run(request: TryOnRequest, runOptions?: { signal?: AbortSignal }): Promise<string> {
+    return waitForResult(await submit(request, runOptions), runOptions);
+  }
+
+  async function report(input: TryOnReport): Promise<void> {
+    await requestJson('/v1/reports', {
+      method: 'POST',
+      body: JSON.stringify(normalizeReport(input)),
+      timeoutMs: requestTimeoutMs,
+    });
+  }
+
+  return { configured: Boolean(baseUrl), submit, waitForResult, run, report };
 }

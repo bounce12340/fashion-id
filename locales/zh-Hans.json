@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Fashion ID",
+    "NSPhotoLibraryUsageDescription": "Fashion ID 只会读取你选择的照片，用作个人照片或虚拟试穿的服装图片。",
+    "NSPhotoLibraryAddUsageDescription": "当你点按“保存”时，Fashion ID 会把试穿结果存到你的相册。",
+    "NSCameraUsageDescription": "Fashion ID 不会拍照，照片始终由你从相册中选取。"
+  },
+  "android": {
+    "app_name": "Fashion ID"
+  }
+}

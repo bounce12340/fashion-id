@@ -20,7 +20,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
         tryonModelPhoto, tryonAddModelPhoto, tryonInvalidUrl, tryonInvalidUrlMsg, tryonCatTops, tryonCatBottoms,
         tryonCatDresses, tryonCatOuterwear, tryonFailedTitle, tryonErrNotConfigured, tryonErrNetwork,
         tryonErrUnconfirmed, tryonErrServer, tryonErrFailed, tryonErrTimeout, tryonConsentTitle, tryonConsentBody,
-        tryonConsentAgree, tryonConsentDecline, tryonSaved, tryonSaveFailed,
+        tryonConsentAgree, tryonConsentDecline, tryonSaved, tryonSavedShort, tryonSaveFailed,
         tryonErrRateLimited, tryonErrDailyLimit, tryonErrBusy, tryonErrImageTooLarge, tryonErrInvalidImage,
         tryonErrNoProductImage, tryonUnavailableTitle, tryonResuming, tryonPendingTitle, tryonPendingMsg,
         tryonPendingContinue, tryonPendingDiscard, tryonAiLabel, tryonAiNote, tryonNotInHistory, tryonImageFailed

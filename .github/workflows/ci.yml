@@ -51,16 +51,29 @@ jobs:
         run: npx --no-install expo export --platform ${{ matrix.platform }} --output-dir dist
 
   # Swift 版 iPhone App（ios-native/）：核心測試、模擬器建置與 UI 測試。proxy 用正式程式，後面接假的 FASHN，不花錢。
+  ios-native-core:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path ios-native/Core
+
+  # One job per test, because each one takes several minutes in the simulator.
   ios-native:
     runs-on: macos-26
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - testWholeJourney
+          - testTraditionalChineseAndSizeCharts
+          - testLongestContentInKoreanAndSimplifiedChinese
     defaults:
       run:
         working-directory: ios-native
     steps:
       - uses: actions/checkout@v4
-      - name: Core tests
-        run: swift test --package-path Core
       - name: Generate the Xcode project
         run: |
           brew install --quiet xcodegen
@@ -76,6 +89,7 @@ jobs:
             node --import ./scripts/fake-fashn.mjs ../server/node.mjs > build/proxy.log 2>&1 &
           xcodebuild test-without-building -project FashionID.xcodeproj -scheme FashionID \
             -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build/dd \
+            -only-testing:FashionIDUITests/FashionIDUITests/${{ matrix.test }} \
             -resultBundlePath build/ui.xcresult CODE_SIGNING_ALLOWED=NO
       - name: Collect screenshots
         if: always()
@@ -86,7 +100,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-native-screenshots
+          name: ios-native-screenshots-${{ matrix.test }}
           path: |
             ios-native/build/screenshots
             ios-native/build/proxy.log

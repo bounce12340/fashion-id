@@ -121,6 +121,7 @@
 "tryonConsentAgree" = "我同意";
 "tryonConsentDecline" = "暫時不要";
 "tryonSaved" = "已儲存到你的相簿。";
+"tryonSavedShort" = "已儲存";
 "tryonSaveFailed" = "無法儲存圖片。";
 "tryonErrRateLimited" = "短時間內操作太多次，請等一分鐘後再試。";
 "tryonErrDailyLimit" = "今天的試穿次數已達上限，請明天再試。";

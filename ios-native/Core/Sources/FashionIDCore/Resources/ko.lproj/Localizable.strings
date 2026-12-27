@@ -121,6 +121,7 @@
 "tryonConsentAgree" = "동의합니다";
 "tryonConsentDecline" = "나중에";
 "tryonSaved" = "사진 앱에 저장되었습니다.";
+"tryonSavedShort" = "저장됨";
 "tryonSaveFailed" = "이미지를 저장할 수 없습니다.";
 "tryonErrRateLimited" = "짧은 시간에 요청이 너무 많았습니다. 1분 후 다시 시도해주세요.";
 "tryonErrDailyLimit" = "오늘의 가상 착용 한도에 도달했습니다. 내일 다시 이용해주세요.";

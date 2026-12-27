@@ -105,6 +105,7 @@ private struct SizeChartEditor: View {
     @FocusState private var focus: TextFieldID?
     @State private var form: SizeChartForm
     @State private var showsProblems = false
+    @State private var failedAttempts = 0
     @State private var isSaving = false
     @State private var isDeleting = false
     @State private var problem: String?
@@ -147,7 +148,7 @@ private struct SizeChartEditor: View {
                 }
                 Section {
                     if form.rows.count < CustomSizeChart.maxRows {
-                        Button { form.rows.append(SizeChartForm.Row()) } label: { Label(t[.chartsAddRow], systemImage: "plus") }
+                        Button { withAnimation(.appear) { form.rows.append(SizeChartForm.Row()) } } label: { Label(t[.chartsAddRow], systemImage: "plus") }
                     }
                 }
                 Section {
@@ -165,6 +166,7 @@ private struct SizeChartEditor: View {
             }
             .ivoryForm()
             .scrollDismissesKeyboard(.interactively)
+            .sensoryFeedback(.error, trigger: failedAttempts)
             .navigationTitle(t[chartID == nil ? .chartsNewTitle : .chartsEditTitle])
             .navigationBarTitleDisplayMode(.inline)
             .asksBeforeDiscarding(form != original)
@@ -218,7 +220,7 @@ private struct SizeChartEditor: View {
             }
             problemText(.row(id))
             if form.rows.count > 1 {
-                Button(t[.chartsRemoveRow], role: .destructive) { form.rows.removeAll { $0.id == id } }
+                Button(t[.chartsRemoveRow], role: .destructive) { withAnimation(.appear) { form.rows.removeAll { $0.id == id } } }
             }
         }
     }
@@ -249,7 +251,8 @@ private struct SizeChartEditor: View {
     private func save() {
         focus = nil
         guard case .success(let valid) = form.validate() else {
-            showsProblems = true
+            failedAttempts += 1
+            withAnimation(.appear) { showsProblems = true }
             return
         }
         isSaving = true

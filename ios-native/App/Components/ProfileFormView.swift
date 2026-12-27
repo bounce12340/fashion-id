@@ -14,6 +14,8 @@ struct ProfileFormView: View {
     /// Problems are only pointed out after the first attempt to continue, and then disappear as they are fixed.
     @State private var showsProblems = false
     @State private var isSubmitting = false
+    @State private var failedAttempts = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var problems: [ProfileForm.Field: MeasurementError] {
         guard showsProblems, case .failure(let errors) = form.validate() else { return [:] }
@@ -91,6 +93,7 @@ struct ProfileFormView: View {
             }
             .ivoryForm()
             .scrollDismissesKeyboard(.interactively)
+            .sensoryFeedback(.error, trigger: failedAttempts)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -142,9 +145,10 @@ struct ProfileFormView: View {
                 isSubmitting = false
             }
         case .failure(let errors):
-            showsProblems = true
+            failedAttempts += 1
+            withAnimation(.appear) { showsProblems = true }
             guard let first = Self.fieldOrder.first(where: { errors.byField[$0] != nil }) else { return }
-            withAnimation { scroller.scrollTo(first, anchor: .center) }
+            withAnimation(reduceMotion ? nil : .move) { scroller.scrollTo(first, anchor: .center) }
             AccessibilityNotification.Announcement(app.strings[.measErrSummary]).post()
         }
     }
@@ -170,8 +174,13 @@ struct Chip: View {
     let isOn: Bool
     let toggle: () -> Void
 
+    @State private var taps = 0
+
     var body: some View {
-        Button(action: toggle) {
+        Button {
+            taps += 1
+            toggle()
+        } label: {
             Text(title)
                 .font(.subheadline)
                 .padding(.horizontal, 14)
@@ -180,9 +189,11 @@ struct Chip: View {
                 .background(isOn ? .ink : .white, in: .capsule)
                 .overlay { Capsule().strokeBorder(isOn ? .ink : .mutedOnInk) }
                 .contentShape(.capsule)
+                .animation(.recolor, value: isOn)
         }
         // Otherwise a tap anywhere in the list row would trigger every chip in it.
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
+        .sensoryFeedback(.selection, trigger: taps)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

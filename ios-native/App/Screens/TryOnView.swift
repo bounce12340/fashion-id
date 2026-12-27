@@ -6,18 +6,36 @@ struct TryOnView: View {
 
     @Environment(AppModel.self) private var app
     @FocusState private var isLinkFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var problem: String?
 
+    private static let top = "top"
+
     var body: some View {
+        ScrollViewReader { scroller in
+            page
+                // The button is at the end of the page, but progress and result are at its start.
+                .onChange(of: app.tryOn.phase) { _, phase in if phase == .generating { scrollToTop(scroller) } }
+                .onChange(of: app.tryOn.result == nil) { scrollToTop(scroller) }
+        }
+        .sensoryFeedback(trigger: app.tryOn.result) { old, new in old == nil && new != nil ? .success : nil }
+        .sensoryFeedback(trigger: app.tryOn.error) { _, new in new == nil ? nil : .error }
+    }
+
+    private func scrollToTop(_ scroller: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .move) { scroller.scrollTo(Self.top, anchor: .top) }
+    }
+
+    private var page: some View {
         let t = app.strings
         @Bindable var tryOn = app.tryOn
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(t[.tryonSubtitle]).foregroundStyle(.mutedText)
+                Text(t[.tryonSubtitle]).foregroundStyle(.mutedText).id(Self.top)
                 if !tryOn.isConfigured { message(t[.tryonUnavailableTitle], t[.tryonErrNotConfigured], icon: "info.circle") }
                 status
                 if let result = tryOn.result {
-                    TryOnResultView(outcome: result)
+                    TryOnResultView(outcome: result).transition(.settle)
                     Button(t[.tryonTryAnother]) { tryOn.startOver() }.buttonStyle(.main).disabled(tryOn.phase != .idle)
                 } else {
                     input
@@ -31,6 +49,8 @@ struct TryOnView: View {
                 }
             }
             .padding(20)
+            .animation(.appear, value: tryOn.phase)
+            .animation(.appear, value: tryOn.result)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(.ivory)
@@ -69,7 +89,7 @@ struct TryOnView: View {
                         isLoading: isLoading, title: t[.tryonAddModelPhoto], icon: "person.crop.rectangle.badge.plus", height: 260
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
             }
             field(t[.tryonClothingItem]) {
                 TextField(t[.tryonUrlPlaceholder], text: $tryOn.link)
@@ -90,7 +110,7 @@ struct TryOnView: View {
                         title: t[.tryonUploadGarment], icon: "tshirt", height: tryOn.garmentPhoto == nil ? 96 : 200
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
             }
             field(t[.tryonCategory]) {
                 FlowLayout {
@@ -136,6 +156,7 @@ struct TryOnView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .card()
+            .transition(.settle)
         } else if tryOn.hasUnfinished {
             VStack(alignment: .leading, spacing: 12) {
                 message(t[.tryonPendingTitle], tryOn.error.map(t.message) ?? t[.tryonPendingMsg], icon: "hourglass")
@@ -203,6 +224,7 @@ private struct PhotoArea: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
+        .animation(.appear, value: height)
         .clipShape(.rect(cornerRadius: 16))
         .overlay {
             RoundedRectangle(cornerRadius: 16)

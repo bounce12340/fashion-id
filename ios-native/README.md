@@ -39,7 +39,7 @@ UI 測試要先啟動 proxy。後面接的是假的 FASHN，不會產生費用�
 FASHN_API_KEY=test RATE_LIMIT_PER_MINUTE=100 node --import ./scripts/fake-fashn.mjs ../server/node.mjs
 ```
 
-再於 Xcode 執行 `FashionID` scheme 的測試。CI 的 `ios-native` 工作會做同樣的事，截圖放在該次執行的 artifact。
+再於 Xcode 執行 `FashionID` scheme 的測試。CI 的 `ios-native-core` 與 `ios-native` 工作會做同樣的事（每項模擬器測試各跑一個工作；新增測試時要一併加進 `ci.yml` 的清單），截圖放在該次執行的 artifact。
 
 ## 資料放在哪裡
 

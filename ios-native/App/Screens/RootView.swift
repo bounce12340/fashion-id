@@ -6,7 +6,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        Group {
+        ZStack {
             switch app.status {
             case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(.ivory)
             case .failed: LoadFailedView()
@@ -15,6 +15,8 @@ struct RootView: View {
                 if app.isShowingNewProfile { ProfileCreatedView(profile: profile) } else { MainView(profile: profile) }
             }
         }
+        // Softens the change between the black page with the new ID and the light pages around it.
+        .animation(.appear, value: app.isShowingNewProfile)
         .task { await app.load() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // A try-on that was interrupted has already been paid for, so pick it up again.

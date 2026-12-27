@@ -89,6 +89,8 @@ private struct RecommendationCard: View {
                 .minimumScaleFactor(0.4)
                 .lineLimit(1)
                 .foregroundStyle(.gold)
+                .contentTransition(.opacity)
+                .animation(.appear, value: result.size)
                 .accessibilityIdentifier("suggested-size")
             if let outOfChart = result.outOfChart {
                 Text(t(outOfChart == .above ? .sizeOutAbove : .sizeOutBelow, ["size": result.size]))
@@ -109,18 +111,21 @@ private struct FitRow: View {
     let size: String
     let unit: LengthUnit
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let t = app.strings
         let color: Color = fit.status == .within ? .goldText : .errorText
         VStack(alignment: .leading, spacing: 8) {
             LabeledContent(t.label(fit.dimension)) {
-                Text(formatMeasurement(fit.value, unit)).fontWeight(.semibold).foregroundStyle(.ink)
+                Text(formatMeasurement(fit.value, unit)).fontWeight(.semibold).monospacedDigit().foregroundStyle(.ink)
             }
             GeometryReader { area in
                 Capsule().fill(.hairline)
                 Circle().fill(color).frame(width: 12, height: 12)
                     .position(x: 6 + (area.size.width - 12) * fit.position, y: area.size.height / 2)
+                    // Shows how the same body compares with another chart.
+                    .animation(reduceMotion ? nil : .move, value: fit.position)
             }
             .frame(height: 8)
             Text(t.note(for: fit, size: size, unit: unit)).font(.subheadline).foregroundStyle(fit.status == .within ? .mutedText : .errorText)
@@ -162,6 +167,7 @@ private struct ChartTable: View {
                 }
             }
             .font(.footnote)
+            .monospacedDigit()
             .minimumScaleFactor(0.7)
         }
         .card()

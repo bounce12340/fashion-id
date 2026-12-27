@@ -137,6 +137,8 @@ struct PhotoTips: View {
 struct ProfileCreatedView: View {
     let profile: Profile
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasAppeared = false
 
     var body: some View {
         let t = app.strings
@@ -144,6 +146,7 @@ struct ProfileCreatedView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     Image(systemName: "checkmark.seal.fill").font(.system(size: 52)).foregroundStyle(.gold).accessibilityHidden(true)
+                        .symbolEffect(.bounce, value: hasAppeared && !reduceMotion)
                     Text(t(.createdCongrats, ["name": profile.details.firstName])).foregroundStyle(.gold)
                     Text(t[.createdTitle]).font(.system(.largeTitle, design: .serif, weight: .semibold)).foregroundStyle(.ivory)
                     FashionIDText(id: profile.fashionID)
@@ -159,6 +162,8 @@ struct ProfileCreatedView: View {
         }
         .background(.ink)
         .preferredColorScheme(.dark)
+        .sensoryFeedback(.success, trigger: hasAppeared)
+        .onAppear { hasAppeared = true }
     }
 }
 

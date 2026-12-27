@@ -19,8 +19,9 @@ struct LocalImage: View {
             }
             .clipped()
             .task(id: source) {
-                image = try? await ImageProcessing.preview(of: source, maxPixel: maxPixel)
-                if image == nil, !Task.isCancelled { onFailure() }
+                let preview = try? await ImageProcessing.preview(of: source, maxPixel: maxPixel)
+                withAnimation(.recolor) { image = preview }
+                if preview == nil, !Task.isCancelled { onFailure() }
             }
     }
 }
@@ -95,18 +96,29 @@ struct PhotoSlotView: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .accessibilityLabel(t.label(slot))
             .accessibilityAddTraits(photo == nil ? [] : .isSelected)
+            // On the photo rather than below it, so that nothing moves when a photo is added or removed.
+            .overlay(alignment: .topTrailing) { if photo != nil { removeButton } }
 
             Text(t.label(slot)).font(.subheadline.weight(.medium)).accessibilityHidden(true)
-            if photo != nil {
-                Button(t[.photosRemove]) { Task { await onRemove() } }
-                    .font(.footnote)
-                    .frame(minHeight: 32)
-                    .accessibilityLabel("\(t[.photosRemove]) \(t.label(slot))")
-            }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var removeButton: some View {
+        Button { Task { await onRemove() } } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.ivory)
+                .frame(width: 26, height: 26)
+                .background(.ink.opacity(0.8), in: .circle)
+                // Easier to hit than it looks.
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.pressable)
+        .accessibilityLabel("\(app.strings[.photosRemove]) \(app.strings.label(slot))")
     }
 }

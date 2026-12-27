@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var isDeleting = false
     @State private var isWithdrawing = false
     @State private var wasCopied = false
+    @State private var copies = 0
     @State private var hasConsent: Bool?
     @State private var problem: String?
 
@@ -20,7 +21,11 @@ struct SettingsView: View {
                     Button(t[wasCopied ? .settingsCopied : .settingsCopyId]) {
                         UIPasteboard.general.string = profile.fashionID
                         wasCopied = true
+                        copies += 1
                     }
+                    .contentTransition(.opacity)
+                    .animation(.recolor, value: wasCopied)
+                    .sensoryFeedback(.success, trigger: copies)
                 } label: {
                     Text(profile.fashionID).font(.body.monospaced()).speechSpellsOutCharacters()
                 }
@@ -63,6 +68,10 @@ struct SettingsView: View {
         .navigationTitle(t[.settingsTitle])
         .navigationBarTitleDisplayMode(.inline)
         .task { hasConsent = try? await app.store.hasConsent() }
+        .task(id: copies) {
+            guard wasCopied, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+            wasCopied = false
+        }
         .sheet(isPresented: $isEditing) { EditProfileView(profile: profile) }
         .alert(t[.settingsConsentRevokeTitle], isPresented: $isWithdrawing) {
             Button(t[.settingsConsentRevoke], role: .destructive) { Task { await withdrawConsent() } }
@@ -80,7 +89,7 @@ struct SettingsView: View {
     private func withdrawConsent() async {
         do {
             try await app.store.revokeConsent()
-            hasConsent = false
+            withAnimation(.appear) { hasConsent = false }
         } catch {
             problem = app.strings[.commonError]
         }

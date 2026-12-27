@@ -40,8 +40,10 @@ struct MainButtonStyle: ButtonStyle {
             .padding(.horizontal, 20)
             .foregroundStyle(isEnabled ? foreground : .mutedText)
             .background(isEnabled ? background : .hairline, in: .rect(cornerRadius: 14))
-            .opacity(configuration.isPressed ? 0.75 : 1)
+            // White on ivory would not look like a button without an edge.
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.hairline, lineWidth: background == .white ? 1 : 0) }
             .contentShape(.rect)
+            .pressFeedback(configuration.isPressed)
     }
 }
 

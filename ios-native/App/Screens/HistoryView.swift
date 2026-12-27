@@ -29,7 +29,7 @@ struct HistoryView: View {
                                     .foregroundStyle(.mutedText)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
                     }

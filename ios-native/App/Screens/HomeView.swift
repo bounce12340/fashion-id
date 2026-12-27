@@ -10,6 +10,8 @@ struct HomeView: View {
         let t = app.strings
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                // Not the page title: a title has one line, and names can be long.
+                Text(t(.homeGreeting, ["name": profile.details.firstName])).foregroundStyle(.mutedText)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(t[.settingsYourFashionId]).font(.subheadline).foregroundStyle(.mutedOnInk)
                     FashionIDText(id: profile.fashionID)
@@ -30,7 +32,7 @@ struct HomeView: View {
                     header(t[.homeQuickActions])
                     action(t[.homeTryOnLook], icon: "sparkles") { tab = .tryOn }
                     action(t[.homeCheckSize], icon: "ruler") { tab = .size }
-                    NavigationLink(value: Route.shareID) { actionLabel(t[.homeShareId], icon: "qrcode") }.buttonStyle(.plain)
+                    NavigationLink(value: Route.shareID) { actionLabel(t[.homeShareId], icon: "qrcode") }.buttonStyle(.pressable)
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -41,7 +43,7 @@ struct HomeView: View {
             .padding(20)
         }
         .background(.ivory)
-        .navigationTitle(t(.homeGreeting, ["name": profile.details.firstName]))
+        .navigationTitle(t[.tabMyId])
         .toolbar {
             NavigationLink(value: Route.settings) { Label(t[.settingsTitle], systemImage: "gearshape") }
         }
@@ -52,7 +54,7 @@ struct HomeView: View {
     }
 
     private func action(_ title: String, icon: String, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) { actionLabel(title, icon: icon) }.buttonStyle(.plain)
+        Button(action: perform) { actionLabel(title, icon: icon) }.buttonStyle(.pressable)
     }
 
     private func actionLabel(_ title: String, icon: String) -> some View {
@@ -90,13 +92,13 @@ private struct BodyProfileCard: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
         }
         .card()
     }
 
     private func row(_ title: String, _ value: String) -> some View {
-        LabeledContent(title) { Text(value).fontWeight(.medium).foregroundStyle(.ink) }.foregroundStyle(.mutedText)
+        LabeledContent(title) { Text(value).fontWeight(.medium).monospacedDigit().foregroundStyle(.ink) }.foregroundStyle(.mutedText)
     }
 }
 

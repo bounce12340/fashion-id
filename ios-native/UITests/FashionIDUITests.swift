@@ -64,6 +64,7 @@ final class FashionIDUITests: XCTestCase {
         snapshot("09-consent")
         agree.tap()
         XCTAssertTrue(result.waitForExistence(timeout: 60), "no try-on result")
+        XCTAssertTrue(result.isHittable, "the page must scroll to the result")
         snapshot("10-result")
 
         // Save it to the photo library; the system asks for permission.
@@ -71,8 +72,8 @@ final class FashionIDUITests: XCTestCase {
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = system.alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow'")).firstMatch
         if allow.waitForExistence(timeout: 5) { allow.tap() }
-        XCTAssertTrue(app.alerts["Saved to your photos."].waitForExistence(timeout: 15))
-        app.alerts.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Saved to your photos."].waitForExistence(timeout: 15))
+        snapshot("10-saved")
 
         // Report it.
         scrollTo(app.buttons["Report this image"]).tap()
@@ -197,6 +198,52 @@ final class FashionIDUITests: XCTestCase {
         snapshot("large-6-edit-end")
     }
 
+    /// The most demanding data that a real person could enter, and the two languages that no other test shows.
+    func testLongestContentInKoreanAndSimplifiedChinese() {
+        launch(language: "ko")
+        snapshot("ko-01-welcome")
+        app.buttons["나의 패션 ID 만들기"].tap()
+        // 40 characters are allowed. The measurements are above every size of the built-in chart.
+        fillForm(
+            name: "이름", bust: "가슴둘레", waist: "허리둘레", hips: "엉덩이둘레", done: "완료", tag: "캐주얼",
+            answers: ["Aleksandra Maria Wisniewska-Kowalczyk", "58", "52", "60"]
+        )
+        for tag in ["미니멀", "볼드", "로맨틱", "포멀", "스트리트"] { scrollTo(app.buttons[tag]).tap() }
+        snapshot("ko-02-measurements")
+        tapInForm(app.buttons["다음"])
+        let skip = app.buttons["사진 없이 만들기"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        snapshot("ko-03-photos")
+        skip.tap()
+        let start = app.buttons["시작하기"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        snapshot("ko-04-created")
+        start.tap()
+        XCTAssertTrue(id.waitForExistence(timeout: 5))
+        snapshot("ko-05-home")
+        tab("가상착용").tap()
+        snapshot("ko-06-try-on")
+        tab("사이즈").tap()
+        snapshot("ko-07-size")
+        tab("내 ID").tap()
+        app.navigationBars.buttons["설정"].tap()
+        snapshot("ko-08-settings")
+
+        app.terminate()
+        launch(language: "zh-Hans")
+        XCTAssertTrue(id.waitForExistence(timeout: 10))
+        snapshot("hans-01-home")
+        tab("试穿").tap()
+        snapshot("hans-02-try-on")
+        tab("尺码").tap()
+        snapshot("hans-03-size")
+        tab("我的ID").tap()
+        app.navigationBars.buttons["设置"].tap()
+        snapshot("hans-04-settings")
+        app.buttons["编辑尺寸与个人资料"].tap()
+        snapshot("hans-05-edit")
+    }
+
     // MARK: - Elements
 
     private var id: XCUIElement { app.staticTexts["fashion-id"].firstMatch }
@@ -213,12 +260,15 @@ final class FashionIDUITests: XCTestCase {
 
     // MARK: - Steps
 
-    private func fillForm(name: String, bust: String, waist: String, hips: String, done: String, tag: String) {
+    private func fillForm(
+        name: String, bust: String, waist: String, hips: String, done: String, tag: String,
+        answers: [String] = ["Ava", "36", "28", "38"]
+    ) {
         scrollTo(app.textFields[name], up: false)
-        type("Ava", into: name, done: done)
-        type("36", into: bust, done: done)
-        type("28", into: waist, done: done)
-        type("38", into: hips, done: done)
+        type(answers[0], into: name, done: done)
+        type(answers[1], into: bust, done: done)
+        type(answers[2], into: waist, done: done)
+        type(answers[3], into: hips, done: done)
         scrollTo(app.buttons[tag]).tap()
     }
 

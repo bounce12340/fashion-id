@@ -7,9 +7,10 @@ struct TryOnResultView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
-    @State private var picture: (data: Data, image: UIImage)?
+    @State private var picture: (outcome: TryOnOutcome, data: Data, image: UIImage)?
     @State private var hasFailed = false
     @State private var isSaving = false
+    @State private var isSaved = false
     @State private var isReporting = false
     @State private var needsPermission = false
     @State private var notice: String?
@@ -22,8 +23,16 @@ struct TryOnResultView: View {
             if case .remote = outcome.image { ProblemText(t[.tryonNotInHistory]) }
             if let picture {
                 HStack(spacing: 12) {
-                    Button { save(picture.data) } label: { Label(t[.tryonSave], systemImage: "square.and.arrow.down") }
-                        .disabled(isSaving)
+                    Button { save(picture.data) } label: {
+                        Label(
+                            t[isSaved ? .tryonSavedShort : .tryonSave],
+                            systemImage: isSaved ? "checkmark" : "square.and.arrow.down"
+                        )
+                        .contentTransition(.symbolEffect(.replace))
+                    }
+                    .disabled(isSaving || isSaved)
+                    .accessibilityLabel(t[isSaved ? .tryonSaved : .tryonSave])
+                    .sensoryFeedback(trigger: isSaved) { _, isSaved in isSaved ? .success : nil }
                     ShareLink(
                         item: SharedPicture(data: picture.data),
                         preview: SharePreview(t[.tryonResult], image: Image(uiImage: picture.image))
@@ -43,7 +52,8 @@ struct TryOnResultView: View {
                 .font(.subheadline)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .task(id: outcome) { await load() }
+        // Also runs when the page appears again.
+        .task(id: outcome) { if picture?.outcome != outcome { await load() } }
         .sheet(isPresented: $isReporting) { ReportView(jobID: outcome.id) }
         .alert(t[.tryonPermissionNeeded], isPresented: $needsPermission) {
             Button(t[.commonOpenSettings]) {
@@ -65,6 +75,7 @@ struct TryOnResultView: View {
                     .scaledToFit()
                     .accessibilityLabel("\(t[.tryonResult]), \(t[.tryonAiLabel])")
                     .accessibilityIdentifier("try-on-result")
+                    .transition(.settle)
             } else {
                 Color.hairline.aspectRatio(3 / 4, contentMode: .fit)
                 if hasFailed {
@@ -94,9 +105,11 @@ struct TryOnResultView: View {
     private func load() async {
         hasFailed = false
         picture = nil
+        isSaved = false
         do {
             let data = try await app.tryOn.imageData(of: outcome.image)
-            picture = (data, try await ImageProcessing.preview(of: .data(data), maxPixel: 1600))
+            let image = try await ImageProcessing.preview(of: .data(data), maxPixel: 1600)
+            withAnimation(.appear) { picture = (outcome, data, image) }
         } catch {
             hasFailed = !Task.isCancelled
         }
@@ -108,7 +121,9 @@ struct TryOnResultView: View {
             defer { isSaving = false }
             do {
                 try await PhotoLibrary.save(data)
-                notice = app.strings[.tryonSaved]
+                // The button itself says so; there is nothing to confirm.
+                withAnimation(.appear) { isSaved = true }
+                AccessibilityNotification.Announcement(app.strings[.tryonSaved]).post()
             } catch is PhotoLibrary.NotAllowed {
                 needsPermission = true
             } catch {

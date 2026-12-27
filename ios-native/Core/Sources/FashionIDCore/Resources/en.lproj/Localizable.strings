@@ -121,6 +121,7 @@
 "tryonConsentAgree" = "I Agree";
 "tryonConsentDecline" = "Not Now";
 "tryonSaved" = "Saved to your photos.";
+"tryonSavedShort" = "Saved";
 "tryonSaveFailed" = "Could not save the image.";
 "tryonErrRateLimited" = "Too many requests in a short time. Please wait a minute and try again.";
 "tryonErrDailyLimit" = "Today's try-on limit has been reached. Please come back tomorrow.";

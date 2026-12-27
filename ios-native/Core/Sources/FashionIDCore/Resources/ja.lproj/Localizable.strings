@@ -121,6 +121,7 @@
 "tryonConsentAgree" = "同意する";
 "tryonConsentDecline" = "今はしない";
 "tryonSaved" = "写真に保存しました。";
+"tryonSavedShort" = "保存済み";
 "tryonSaveFailed" = "画像を保存できませんでした。";
 "tryonErrRateLimited" = "短時間に操作が集中しました。1分ほど待ってからお試しください。";
 "tryonErrDailyLimit" = "本日の試着回数の上限に達しました。明日またお試しください。";

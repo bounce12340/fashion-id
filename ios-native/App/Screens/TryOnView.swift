@@ -15,11 +15,20 @@ struct TryOnView: View {
         ScrollViewReader { scroller in
             page
                 // The button is at the end of the page, but progress and result are at its start.
-                .onChange(of: app.tryOn.phase) { _, phase in if phase == .generating { scrollToTop(scroller) } }
-                .onChange(of: app.tryOn.result == nil) { scrollToTop(scroller) }
+                .onChange(of: isGenerating) { if isGenerating { scrollToTop(scroller) } }
+                .onChange(of: hasResult) { scrollToTop(scroller) }
         }
-        .sensoryFeedback(trigger: app.tryOn.result) { old, new in old == nil && new != nil ? .success : nil }
-        .sensoryFeedback(trigger: app.tryOn.error) { _, new in new == nil ? nil : .error }
+        .sensoryFeedback(trigger: hasResult, Self.resultFeedback)
+        .sensoryFeedback(trigger: app.tryOn.error, Self.errorFeedback)
+    }
+
+    private var isGenerating: Bool { app.tryOn.phase == .generating }
+    private var hasResult: Bool { app.tryOn.result != nil }
+
+    private static func resultFeedback(_ old: Bool, _ hasResult: Bool) -> SensoryFeedback? { hasResult ? .success : nil }
+
+    private static func errorFeedback(_ old: TryOnError.Code?, _ new: TryOnError.Code?) -> SensoryFeedback? {
+        new == nil ? nil : .error
     }
 
     private func scrollToTop(_ scroller: ScrollViewProxy) {

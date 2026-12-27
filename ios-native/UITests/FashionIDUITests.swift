@@ -173,8 +173,9 @@ final class FashionIDUITests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         button.tap()
         // The picker runs in another process, but its photos are visible to the test.
-        let photo = app.scrollViews.otherElements.images.element(boundBy: 0)
+        let photo = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 30), "the photo picker did not show photos")
+        snapshot("04-photo-picker")
         photo.tap()
     }
 

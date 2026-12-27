@@ -13,7 +13,7 @@ public enum PhotoSlot: String, Codable, CodingKeyRepresentable, CaseIterable, Se
 }
 
 /// Everything the user enters in the measurements form, already validated.
-public struct ProfileDraft: Codable, Equatable, Sendable {
+public struct ProfileDraft: Codable, Hashable, Sendable {
     public var firstName: String
     public var unit: LengthUnit
     public var bust: Double

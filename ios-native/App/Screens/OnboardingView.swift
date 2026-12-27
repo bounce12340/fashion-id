@@ -3,12 +3,14 @@ import SwiftUI
 
 /// Welcome, measurements, photos. What was entered survives going back and forth.
 struct OnboardingView: View {
-    private enum Step: Hashable { case measurements, photos }
+    private enum Step: Hashable {
+        case measurements
+        case photos(ProfileDraft)
+    }
 
     @Environment(AppModel.self) private var app
     @State private var path: [Step] = []
     @State private var form = ProfileForm()
-    @State private var draft: ProfileDraft?
     @State private var photos: [PhotoSlot: Data] = [:]
 
     var body: some View {
@@ -19,15 +21,15 @@ struct OnboardingView: View {
                     switch step {
                     case .measurements:
                         ProfileFormView(form: $form, step: app.strings[.measStep], subtitle: app.strings[.measSubtitle], submitTitle: app.strings[.measContinue]) {
-                            draft = $0
-                            path.append(.photos)
+                            path.append(.photos($0))
                         }
                         .navigationTitle(app.strings[.measTitle])
-                    case .photos:
-                        if let draft { OnboardingPhotosView(draft: draft, photos: $photos) }
+                    case .photos(let draft): OnboardingPhotosView(draft: draft, photos: $photos)
                     }
                 }
         }
+        // Light status bar text on the black welcome page only. Set here, because it applies to the whole stack.
+        .preferredColorScheme(path.isEmpty ? .dark : .light)
     }
 }
 
@@ -57,7 +59,6 @@ private struct WelcomeView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(.ink)
-        .preferredColorScheme(.dark)
     }
 }
 

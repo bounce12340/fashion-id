@@ -33,7 +33,6 @@ struct ProfileFormView: View {
                         Text(subtitle).foregroundStyle(.mutedText)
                     }
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
                 }
 
                 Section(t[.measFirstName]) {
@@ -56,6 +55,9 @@ struct ProfileFormView: View {
                     .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
+                }
+
+                Section {
                     ForEach(MeasurementField.allCases, id: \.self, content: measurementRow)
                 }
 
@@ -153,7 +155,13 @@ struct ProblemText: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Label(text, systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(.errorText)
+        // Not a Label: inside a Form that reserves a wide column for the icon.
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "exclamationmark.circle").accessibilityHidden(true)
+            Text(text)
+        }
+        .font(.footnote)
+        .foregroundStyle(.errorText)
     }
 }
 

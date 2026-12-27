@@ -49,7 +49,7 @@ final class FashionIDUITests: XCTestCase {
 
         // Size check: 36 / 28 / 38 inches is an M in the built-in chart.
         tab("Size").tap()
-        XCTAssertTrue(element(containing: "Suggested size, M").waitForExistence(timeout: 5))
+        XCTAssertTrue(suggestedSize("M").waitForExistence(timeout: 5))
         snapshot("07-size")
 
         // Try-on with a garment link; the consent question comes first.
@@ -152,7 +152,7 @@ final class FashionIDUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons.matching(NSPredicate(format: "label CONTAINS '美國標準'")).firstMatch.tap()
         app.buttons["小店"].tap()
-        XCTAssertTrue(element(containing: "建議尺碼, TEST").waitForExistence(timeout: 5))
+        XCTAssertTrue(suggestedSize("TEST").waitForExistence(timeout: 5))
         snapshot("zh-08-size")
 
         tab("我的ID").tap()
@@ -198,6 +198,10 @@ final class FashionIDUITests: XCTestCase {
     private var result: XCUIElement { app.images["try-on-result"] }
     /// The tab bar of iOS 26 contains every button twice.
     private func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name].firstMatch }
+    /// The card is read as one text: "Suggested size, M". The separator depends on the language.
+    private func suggestedSize(_ size: String) -> XCUIElement {
+        app.staticTexts.matching(identifier: "suggested-size").matching(NSPredicate(format: "label ENDSWITH %@", size)).firstMatch
+    }
     private func element(containing text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }

@@ -43,19 +43,17 @@ final class FashionIDUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         snapshot("05-created")
         start.tap()
-        let id = app.staticTexts["fashion-id"].firstMatch
         XCTAssertTrue(id.waitForExistence(timeout: 5))
         let fashionID = id.label
         snapshot("06-home")
 
         // Size check: 36 / 28 / 38 inches is an M in the built-in chart.
-        app.tabBars.buttons["Size"].tap()
-        let suggestion = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Suggested size, M'")).firstMatch
-        XCTAssertTrue(suggestion.waitForExistence(timeout: 5))
+        tab("Size").tap()
+        XCTAssertTrue(element(containing: "Suggested size, M").waitForExistence(timeout: 5))
         snapshot("07-size")
 
         // Try-on with a garment link; the consent question comes first.
-        app.tabBars.buttons["Try On"].tap()
+        tab("Try On").tap()
         snapshot("08-try-on")
         let link = app.textFields["garment-link"]
         link.tap()
@@ -65,7 +63,6 @@ final class FashionIDUITests: XCTestCase {
         XCTAssertTrue(agree.waitForExistence(timeout: 5))
         snapshot("09-consent")
         agree.tap()
-        let result = app.images["try-on-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 60), "no try-on result")
         snapshot("10-result")
 
@@ -84,7 +81,7 @@ final class FashionIDUITests: XCTestCase {
         XCTAssertTrue(id.waitForExistence(timeout: 10))
         XCTAssertEqual(id.label, fashionID)
         app.navigationBars.buttons["Settings"].tap()
-        XCTAssertTrue(app.staticTexts["Granted"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element(containing: "Granted").waitForExistence(timeout: 5))
         snapshot("12-settings")
         app.buttons["Try-On History"].tap()
         let entry = app.scrollViews.buttons.firstMatch
@@ -126,13 +123,13 @@ final class FashionIDUITests: XCTestCase {
         snapshot("zh-05-share")
         app.navigationBars.buttons.firstMatch.tap()
 
-        app.tabBars.buttons.element(boundBy: 1).tap()
+        tab("試穿").tap()
         snapshot("zh-06-try-on")
         scrollTo(app.buttons["生成試穿效果"]).tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "must ask for a photo")
         app.alerts.buttons.firstMatch.tap()
 
-        app.tabBars.buttons.element(boundBy: 2).tap()
+        tab("尺碼").tap()
         app.buttons["我的尺碼表"].tap()
         app.buttons["新增尺碼表"].tap()
         snapshot("zh-07-chart-editor")
@@ -140,13 +137,23 @@ final class FashionIDUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         snapshot("zh-08-size")
 
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        tab("我的ID").tap()
         app.navigationBars.buttons["設定"].tap()
         snapshot("zh-09-settings")
         app.buttons.matching(NSPredicate(format: "label CONTAINS '繁體中文'")).firstMatch.tap()
         app.buttons["日本語"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '言語'")).firstMatch.waitForExistence(timeout: 5))
         snapshot("ja-settings")
+    }
+
+    // MARK: - Elements
+
+    private var id: XCUIElement { app.staticTexts["fashion-id"].firstMatch }
+    private var result: XCUIElement { app.images["try-on-result"] }
+    /// The tab bar of iOS 26 contains every button twice.
+    private func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name].firstMatch }
+    private func element(containing text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     // MARK: - Steps
@@ -176,12 +183,15 @@ final class FashionIDUITests: XCTestCase {
         let photo = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 30), "the photo picker did not show photos")
         snapshot("04-photo-picker")
-        photo.tap()
+        // The element belongs to the picker's process and counts as "not hittable", so tap its position.
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     @discardableResult
     private func scrollTo(_ element: XCUIElement, up: Bool = true) -> XCUIElement {
-        for _ in 0..<8 where !(element.exists && element.isHittable) {
+        // Content also scrolls behind the tab bar, where a tap would hit the bar.
+        let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        for _ in 0..<8 where !(element.exists && element.isHittable && element.frame.maxY <= bottom) {
             if up { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
         }
         XCTAssertTrue(element.waitForExistence(timeout: 5), "\(element) not found")

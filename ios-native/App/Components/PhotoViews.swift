@@ -100,13 +100,12 @@ struct PhotoSlotView: View {
             .accessibilityAddTraits(photo == nil ? [] : .isSelected)
 
             Text(t.label(slot)).font(.subheadline.weight(.medium)).accessibilityHidden(true)
-            Button(t[.photosRemove]) { Task { await onRemove() } }
-                .font(.footnote)
-                .frame(minHeight: 32)
-                .accessibilityLabel("\(t[.photosRemove]) \(t.label(slot))")
-                .opacity(photo == nil ? 0 : 1)
-                .disabled(photo == nil)
-                .accessibilityHidden(photo == nil)
+            if photo != nil {
+                Button(t[.photosRemove]) { Task { await onRemove() } }
+                    .font(.footnote)
+                    .frame(minHeight: 32)
+                    .accessibilityLabel("\(t[.photosRemove]) \(t.label(slot))")
+            }
         }
         .frame(maxWidth: .infinity)
     }

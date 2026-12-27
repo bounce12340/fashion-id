@@ -11,9 +11,9 @@ final class FashionIDUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(language: String) {
+    private func launch(language: String, extraArguments: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language]
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language] + extraArguments
         app.launchEnvironment = ["FASHION_ID_TEST_PROXY": "http://localhost:8787", "FASHION_ID_TEST_FOLDER": folder]
         app.launch()
     }
@@ -65,6 +65,14 @@ final class FashionIDUITests: XCTestCase {
         agree.tap()
         XCTAssertTrue(result.waitForExistence(timeout: 60), "no try-on result")
         snapshot("10-result")
+
+        // Save it to the photo library; the system asks for permission.
+        scrollTo(app.buttons["Save"]).tap()
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = system.alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow'")).firstMatch
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(app.alerts["Saved to your photos."].waitForExistence(timeout: 15))
+        app.alerts.buttons["Close"].tap()
 
         // Report it.
         scrollTo(app.buttons["Report this image"]).tap()
@@ -133,17 +141,55 @@ final class FashionIDUITests: XCTestCase {
         app.buttons["我的尺碼表"].tap()
         app.buttons["新增尺碼表"].tap()
         snapshot("zh-07-chart-editor")
-        app.navigationBars.buttons["取消"].tap()
+        // Only the first size is filled in; the empty second one is ignored.
+        type("小店", into: "名稱", done: "完成")
+        type("TEST", into: "尺碼", done: "完成")
+        type("34", into: "胸圍, 最小", done: "完成")
+        type("38", into: "胸圍, 最大", done: "完成")
+        scrollTo(app.buttons["儲存尺碼表"]).tap()
+        XCTAssertTrue(element(containing: "小店").waitForExistence(timeout: 5))
+        snapshot("zh-08-charts")
         app.navigationBars.buttons.firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS '美國標準'")).firstMatch.tap()
+        app.buttons["小店"].tap()
+        XCTAssertTrue(element(containing: "建議尺碼, TEST").waitForExistence(timeout: 5))
         snapshot("zh-08-size")
 
         tab("我的ID").tap()
         app.navigationBars.buttons["設定"].tap()
         snapshot("zh-09-settings")
+
+        // Editing: cancelling with changes asks first, then the change is saved.
+        app.buttons["編輯尺寸與個人資料"].tap()
+        scrollTo(app.buttons["大膽"]).tap()
+        snapshot("zh-10-edit")
+        app.navigationBars.buttons["取消"].tap()
+        app.alerts.buttons["繼續編輯"].tap()
+        scrollTo(app.buttons["儲存變更"]).tap()
+        app.navigationBars["設定"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["大膽"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["設定"].tap()
         app.buttons.matching(NSPredicate(format: "label CONTAINS '繁體中文'")).firstMatch.tap()
         app.buttons["日本語"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '言語'")).firstMatch.waitForExistence(timeout: 5))
         snapshot("ja-settings")
+
+        // Large system text.
+        app.terminate()
+        launch(language: "zh-Hant", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        XCTAssertTrue(id.waitForExistence(timeout: 10))
+        snapshot("large-1-home")
+        tab("試穿").tap()
+        snapshot("large-2-try-on")
+        tab("尺碼").tap()
+        snapshot("large-3-size")
+        app.swipeUp()
+        snapshot("large-4-size-table")
+        tab("我的ID").tap()
+        app.navigationBars.buttons["設定"].tap()
+        snapshot("large-5-settings")
+        app.buttons["編輯尺寸與個人資料"].tap()
+        snapshot("large-6-edit")
     }
 
     // MARK: - Elements
@@ -168,7 +214,7 @@ final class FashionIDUITests: XCTestCase {
     }
 
     private func type(_ text: String, into field: String, done: String) {
-        let input = scrollTo(app.textFields[field])
+        let input = scrollTo(app.textFields[field].firstMatch)
         input.tap()
         input.typeText(text)
         app.toolbars.buttons[done].firstMatch.tap()

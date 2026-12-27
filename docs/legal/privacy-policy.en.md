@@ -70,7 +70,9 @@ To control costs and prevent abuse, the server counts requests per IP address (f
 - per-minute counters expire after about 2 minutes
 - daily counters expire after about 48 hours
 
-Expired counters are deleted within about an hour. The Cloudflare storage we use also keeps recovery history for up to 30 days, which is only used for disaster recovery.
+To avoid charging twice when a connection drops, the server keeps the link between a random request ID made by the app and the try-on ID for 24 hours. It contains no IP address or photos.
+
+These records are deleted within about an hour after they expire. The Cloudflare storage we use also keeps recovery history for up to 30 days, which is only used for disaster recovery.
 
 We do not use IP addresses to work out who or where you are.
 

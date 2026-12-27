@@ -3,6 +3,7 @@
  * 網路的另一端是正式的 proxy handler，再後面才是假的 FASHN。
  */
 import { createHandler } from '../../server/handler.mjs';
+import { createMemorySubmissions } from '../../server/usageCounter.mjs';
 import { createFakeFashn } from '../fakeFashn';
 
 export const PROXY_URL = 'https://proxy.example';
@@ -17,6 +18,8 @@ function createPhone() {
     files: new Set<string>(['file:///docs', 'file:///cache']),
     locale: 'en-US',
     online: true,
+    /** Proxy 處理完下一次試穿後，回應送到之前就斷線。 */
+    losesNextSubmitAnswer: false,
     storageBroken: false,
     /** 從圖片網址下載檔案時失敗。 */
     downloadsFail: false,
@@ -32,6 +35,7 @@ function createPhone() {
     /** Proxy 端的設定與儲存。 */
     proxyEnv: { FASHN_API_KEY: 'fashn-test-key' } as Record<string, string>,
     proxyReports: new Map<string, string>(),
+    proxySubmissions: createMemorySubmissions(),
     fashn: createFakeFashn(),
   };
 }
@@ -56,7 +60,14 @@ export function createNetwork(): typeof fetch {
   return async (input, init) => {
     const url = String(input);
     if (!mockPhone.online || !url.startsWith(PROXY_URL)) throw new TypeError('Network request failed');
-    return handle(new Request(url, init), mockPhone.proxyEnv, { clientIp: '203.0.113.7', reports });
+    const { proxySubmissions: submissions } = mockPhone;
+    const response = await handle(new Request(url, init), mockPhone.proxyEnv, { clientIp: '203.0.113.7', reports, submissions });
+    if (init?.method === 'POST' && mockPhone.losesNextSubmitAnswer) {
+      mockPhone.losesNextSubmitAnswer = false;
+      mockPhone.online = false;
+      throw new TypeError('Network request failed');
+    }
+    return response;
   };
 }
 
@@ -159,5 +170,6 @@ jest.mock('expo-media-library', () => ({
 }));
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: mockPhone.locale }] }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: async () => true }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: async () => true, shareAsync: async () => {} }));

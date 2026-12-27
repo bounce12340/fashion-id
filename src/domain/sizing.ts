@@ -177,7 +177,8 @@ export function recommendSize(body: BodyInput, chart: SizeChart = STANDARD_US_CH
 }
 
 /** Formats a range that is already in `unit` (see `resolveChart`): `33.5–35.5"` or `85–90 cm`. */
-export function formatSizeRange(range: SizeRange, unit: Unit): string {
+/** Without `unit`, only the numbers. */
+export function formatSizeRange(range: SizeRange, unit?: Unit): string {
   const text = `${roundTo(range.min)}–${roundTo(range.max)}`;
-  return unit === 'in' ? `${text}"` : `${text} cm`;
+  return unit ? `${text} ${unit}` : text;
 }

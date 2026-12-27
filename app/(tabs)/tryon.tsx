@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   noticeText: { fontSize: 13, color: Colors.medGray, lineHeight: 20 },
   generateBtn: { backgroundColor: Colors.black, padding: 16, borderRadius: 2, alignItems: 'center', marginBottom: 12 },
   continueBtn: { marginTop: 16, marginBottom: 0 },
-  generateBtnDisabled: { backgroundColor: Colors.medGray },
+  generateBtnDisabled: { backgroundColor: Colors.disabled },
   generateBtnText: { color: Colors.white, fontSize: 14, fontWeight: '600', letterSpacing: 1 },
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   loadingNote: { textAlign: 'center', color: Colors.medGray, fontSize: 12, lineHeight: 18 },
@@ -319,5 +319,5 @@ const styles = StyleSheet.create({
   infoBox: { backgroundColor: Colors.white, borderRadius: 8, padding: 16, marginTop: 8 },
   infoTitle: { fontWeight: '700', fontSize: 13, color: Colors.black, marginBottom: 8 },
   infoText: { fontSize: 13, color: Colors.medGray, lineHeight: 20, marginBottom: 4 },
-  resultLabel: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.gold, marginBottom: 12 },
+  resultLabel: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.goldText, marginBottom: 12 },
 });

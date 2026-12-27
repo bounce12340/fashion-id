@@ -8,7 +8,7 @@ export type GarmentCategory = (typeof GARMENT_CATEGORIES)[number];
 export type TryOnErrorCode =
   | 'not_configured' // no proxy URL in this build
   | 'network' // no connection to the server
-  | 'unconfirmed' // submit got no answer; the job may have been accepted and paid for
+  | 'unconfirmed' // submit got no answer and the server could not be asked yet whether the job exists
   | 'rate_limited' // too many requests from this device in the last minute
   | 'daily_limit' // personal or app-wide daily quota used up
   | 'busy' // provider or limiter temporarily overloaded
@@ -25,12 +25,15 @@ export class TryOnError extends Error {
   readonly code: TryOnErrorCode;
   /** True when repeating the same status check may succeed (network blips, 5xx, 429). */
   readonly transient: boolean;
+  /** The proxy's own error code, if the proxy answered. */
+  readonly proxyError?: string;
 
-  constructor(code: TryOnErrorCode, detail?: string, transient = false) {
+  constructor(code: TryOnErrorCode, detail?: string, transient = false, proxyError?: string) {
     super(detail ? `${code}: ${detail}` : code);
     this.name = 'TryOnError';
     this.code = code;
     this.transient = transient;
+    this.proxyError = proxyError;
     Object.setPrototypeOf(this, TryOnError.prototype);
   }
 }
@@ -59,7 +62,7 @@ export function tryOnErrorFromResponse(status: number, proxyError?: string): Try
     if (status === 429) code = 'rate_limited';
   }
   const detail = `HTTP ${status}${proxyError ? ` ${proxyError}` : ''}`;
-  return new TryOnError(code ?? 'server', detail, status === 429 || status >= 500);
+  return new TryOnError(code ?? 'server', detail, status === 429 || status >= 500, proxyError);
 }
 
 // ── Shop link ────────────────────────────────────────────────────────────────
@@ -72,9 +75,12 @@ export function shopUrlFor(garmentUrl: string): string | null {
 
 // ── Pending job (survives an app restart) ────────────────────────────────────
 
-/** A submitted, already paid job whose result has not been received yet. */
+/** A try-on that was sent and is probably paid for, but whose result has not been received yet. */
 export interface PendingTryOn {
-  id: string;
+  /** Chosen by the app before sending; the server never pays twice for the same one. */
+  requestId: string;
+  /** Job id, or null while the server has not confirmed the submission. */
+  id: string | null;
   /** Epoch milliseconds. */
   startedAt: number;
   shopUrl: string | null;
@@ -93,12 +99,13 @@ function storedShopUrl(value: unknown): string | null {
 /** Returns null for malformed or expired records. */
 export function parsePendingTryOn(raw: unknown, now: number): PendingTryOn | null {
   if (!isRecord(raw)) return null;
-  const { id, startedAt } = raw;
-  if (typeof id !== 'string' || id === '') return null;
+  const { requestId, id, startedAt } = raw;
+  if (typeof requestId !== 'string' || requestId === '') return null;
+  if (id !== null && (typeof id !== 'string' || id === '')) return null;
   if (typeof startedAt !== 'number' || !Number.isFinite(startedAt)) return null;
   // Math.abs: after the clock is set back, a record "from the future" must not live forever.
   if (Math.abs(now - startedAt) > PENDING_TRYON_MAX_AGE_MS) return null;
-  return { id, startedAt, shopUrl: storedShopUrl(raw.shopUrl) };
+  return { requestId, id, startedAt, shopUrl: storedShopUrl(raw.shopUrl) };
 }
 
 // ── History ──────────────────────────────────────────────────────────────────

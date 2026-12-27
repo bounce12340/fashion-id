@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   idBadge: { backgroundColor: Colors.black, borderRadius: 8, padding: 20, marginBottom: 28, alignItems: 'center' },
   idLabel: { fontSize: 10, letterSpacing: 3, color: Colors.gold, fontWeight: '700', marginBottom: 8 },
   idCode: { fontSize: 22, fontWeight: '600', color: Colors.white, letterSpacing: 3, marginBottom: 12 },
-  copyBtn: { color: Colors.medGray, fontSize: 13 },
+  copyBtn: { color: Colors.mutedOnBlack, fontSize: 13 },
   sectionLabel: { fontSize: 10, letterSpacing: 3, fontWeight: '700', color: Colors.medGray, marginBottom: 8 },
   section: { backgroundColor: Colors.white, borderRadius: 8, overflow: 'hidden', marginBottom: 24 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 14, borderBottomWidth: 1, borderBottomColor: Colors.lightGray },

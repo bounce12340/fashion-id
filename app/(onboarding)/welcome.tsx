@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   content: { flex: 1, paddingHorizontal: 28, paddingTop: 20, paddingBottom: 16, justifyContent: 'space-between' },
   texts: { marginTop: 20 },
-  brand: { fontSize: 12, fontWeight: '700', letterSpacing: 4, color: Colors.gold },
+  brand: { fontSize: 12, fontWeight: '700', letterSpacing: 4, color: Colors.goldText },
   tagline: { fontSize: 32, fontWeight: '300', color: Colors.black, lineHeight: 40, marginTop: 8 },
   subtitle: { fontSize: 15, color: Colors.medGray, lineHeight: 22, marginTop: 8 },
   button: { backgroundColor: Colors.black, borderRadius: 2, paddingVertical: 16, alignItems: 'center', marginTop: 24 },

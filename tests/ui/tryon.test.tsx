@@ -123,6 +123,44 @@ describe('不重複扣款', () => {
     expect(phone.fashn.runs).toHaveLength(1);
   });
 
+  it('送出後還沒收到回應就斷線：恢復連線後接回同一次，只付費一次', async () => {
+    await openTryOn();
+    phone.losesNextSubmitAnswer = true;
+    await tap(t.tryon_generate);
+    await see(t.tryon_errUnconfirmed, 60000);
+    await see(t.tryon_pendingTitle);
+    expect(isVisible(t.tryon_generate)).toBe(false);
+
+    phone.online = true;
+    await tap(t.tryon_pendingContinue);
+    await see(t.tryon_result, 10000);
+    expect(phone.fashn.runs).toHaveLength(1);
+  });
+
+  it('送出後還沒收到回應就關掉 App，重新開啟後也接得回來', async () => {
+    await openTryOn();
+    phone.losesNextSubmitAnswer = true;
+    await tap(t.tryon_generate);
+    await wait(1000);
+    phone.online = true;
+    await launchApp();
+    await tap(t.tab_tryOn);
+    await see(t.tryon_result, 10000);
+    expect(phone.fashn.runs).toHaveLength(1);
+  });
+
+  it('根本沒送到伺服器時，恢復連線後可以直接重新開始', async () => {
+    await openTryOn();
+    phone.online = false;
+    await tap(t.tryon_generate);
+    await see(t.tryon_errUnconfirmed, 60000);
+    phone.online = true;
+    await tap(t.tryon_pendingContinue);
+    await see(t.tryon_generate, 10000);
+    expect(phone.fashn.runs).toHaveLength(0);
+    expect(phone.storage.has(PENDING)).toBe(false);
+  });
+
   it('取消後忘記這次試穿，可以重新開始', async () => {
     phone.fashn.outcome = 'processing';
     await openTryOn();
@@ -137,7 +175,6 @@ describe('不重複扣款', () => {
 
 describe('失敗時說明原因', () => {
   const cases: [string, () => void, keyof Translations][] = [
-    // 照片可能已經送達並計費，只是收不到回應，所以不能只說「再試一次」。
     ['送出時斷線', () => { phone.online = false; }, 'tryon_errUnconfirmed'],
     ['照片無法解讀', () => { phone.uploadBase64 = 'aGVsbG8gd29ybGQh'; }, 'tryon_errInvalidImage'],
     ['照片太大', () => { phone.uploadBase64 += 'A'.repeat(15 * 1024 * 1024); }, 'tryon_errImageTooLarge'],

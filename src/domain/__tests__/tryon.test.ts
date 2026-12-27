@@ -47,17 +47,18 @@ describe('shopUrlFor', () => {
 
 describe('parsePendingTryOn', () => {
   const now = 1_800_000_000_000;
-  const pending = { id: 'j', startedAt: now - 1000, shopUrl: 'https://shop.example.com/p' };
+  const pending = { requestId: 'r', id: 'j', startedAt: now - 1000, shopUrl: 'https://shop.example.com/p' };
 
   it('returns a recent job', () => {
     expect(parsePendingTryOn(pending, now)).toEqual(pending);
     expect(parsePendingTryOn({ ...pending, shopUrl: 'javascript:alert(1)' }, now)?.shopUrl).toBeNull();
+    expect(parsePendingTryOn({ ...pending, id: null }, now)?.id).toBeNull();
   });
 
   it('drops expired and malformed records', () => {
     expect(parsePendingTryOn({ ...pending, startedAt: now - PENDING_TRYON_MAX_AGE_MS - 1 }, now)).toBeNull();
     expect(parsePendingTryOn({ ...pending, startedAt: now + PENDING_TRYON_MAX_AGE_MS + 1 }, now)).toBeNull();
-    for (const raw of [null, 'x', {}, { id: '', startedAt: now }, { id: 'j', startedAt: 'now' }]) {
+    for (const raw of [null, 'x', {}, { ...pending, id: '' }, { ...pending, id: undefined }, { ...pending, requestId: '' }, { ...pending, startedAt: 'now' }]) {
       expect(parsePendingTryOn(raw, now)).toBeNull();
     }
   });

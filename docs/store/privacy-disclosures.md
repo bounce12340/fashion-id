@@ -11,6 +11,7 @@
 | 試穿結果圖片 | FASHN | 排定三天後刪除 | 讓 App 下載結果 |
 | 服裝圖片網址、商品頁解析出的圖片網址 | proxy → FASHN | FASHN 的請求紀錄不會自動刪除 | 產生試穿 |
 | 回報原因、說明、試穿編號 | proxy（Cloudflare KV） | 90 天 | 處理不當內容 |
+| 隨機請求編號與試穿編號的對應 | proxy（Cloudflare Durable Object） | 24 小時，另有最多 30 天的還原紀錄 | 避免斷線時重複付費 |
 | IP 位址（IPv6 取 /64） | proxy（Cloudflare Durable Object） | 約 2 分鐘與 48 小時，另有最多 30 天的還原紀錄 | 用量限制、防濫用 |
 
 名字、尺寸、Fashion ID、側面照與背面照不會離開裝置，所以兩個平台都不用申報。App 沒有廣告、分析或追蹤 SDK。

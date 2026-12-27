@@ -36,7 +36,9 @@ struct TryOnView: View {
         .background(.ivory)
         .navigationTitle(t[.tryonTitle])
         .toolbar {
-            NavigationLink(value: Route.history) { Label(t[.historyLabel], systemImage: "clock.arrow.circlepath") }
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink(value: Route.history) { Label(t[.historyLabel], systemImage: "clock.arrow.circlepath") }
+            }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button(t[.commonDone]) { isLinkFocused = false }

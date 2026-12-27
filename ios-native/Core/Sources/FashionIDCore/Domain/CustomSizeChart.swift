@@ -39,6 +39,12 @@ public struct SizeChartForm: Equatable, Sendable {
     public struct Bounds: Equatable, Sendable {
         public var min = ""
         public var max = ""
+
+        public init(min: String = "", max: String = "") {
+            self.min = min
+            self.max = max
+        }
+
         var isBlank: Bool { min.isBlank && max.isBlank }
     }
 

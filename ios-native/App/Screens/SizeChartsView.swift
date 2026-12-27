@@ -88,6 +88,13 @@ struct SizeChartsView: View {
 }
 
 private struct SizeChartEditor: View {
+    private enum TextFieldID: Hashable {
+        case name
+        case size(UUID)
+        case min(UUID, FitDimension)
+        case max(UUID, FitDimension)
+    }
+
     let chartID: UUID?
     let onSaved: () async -> Void
     /// Nil for a new chart.
@@ -95,7 +102,7 @@ private struct SizeChartEditor: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @FocusState private var focus: SizeChartForm.Field?
+    @FocusState private var focus: TextFieldID?
     @State private var form: SizeChartForm
     @State private var showsProblems = false
     @State private var isSaving = false
@@ -201,9 +208,9 @@ private struct SizeChartEditor: View {
                     HStack {
                         Text(t.label(dimension))
                         Spacer()
-                        boundField(row, dimension, \.min, placeholder: t[.chartsMin])
+                        boundField(row, dimension, \.min, .min(id, dimension), placeholder: t[.chartsMin])
                         Text(verbatim: "–").foregroundStyle(.mutedText).accessibilityHidden(true)
-                        boundField(row, dimension, \.max, placeholder: t[.chartsMax])
+                        boundField(row, dimension, \.max, .max(id, dimension), placeholder: t[.chartsMax])
                         Text(form.unit.rawValue).foregroundStyle(.mutedText)
                     }
                     problemText(.range(id, dimension))
@@ -218,7 +225,7 @@ private struct SizeChartEditor: View {
 
     private func boundField(
         _ row: Binding<SizeChartForm.Row>, _ dimension: FitDimension,
-        _ bound: WritableKeyPath<SizeChartForm.Bounds, String> & Sendable, placeholder: String
+        _ bound: WritableKeyPath<SizeChartForm.Bounds, String> & Sendable, _ fieldID: TextFieldID, placeholder: String
     ) -> some View {
         TextField(placeholder, text: Binding {
             row.wrappedValue.ranges[dimension]?[keyPath: bound] ?? ""
@@ -226,6 +233,7 @@ private struct SizeChartEditor: View {
             row.wrappedValue.ranges[dimension, default: .init()][keyPath: bound] = $0
         })
         .keyboardType(.decimalPad)
+        .focused($focus, equals: fieldID)
         .multilineTextAlignment(.center)
         .frame(width: 68)
         .frame(minHeight: 34)

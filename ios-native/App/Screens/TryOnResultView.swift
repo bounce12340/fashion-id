@@ -152,6 +152,7 @@ private struct ReportView: View {
                     .listRowInsets(EdgeInsets())
             }
             .ivoryForm()
+            .scrollDismissesKeyboard(.interactively)
             .disabled(isSending)
             .navigationTitle(t[.reportTitle])
             .navigationBarTitleDisplayMode(.inline)

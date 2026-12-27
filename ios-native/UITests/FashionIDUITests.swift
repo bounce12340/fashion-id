@@ -188,8 +188,13 @@ final class FashionIDUITests: XCTestCase {
         tab("我的ID").tap()
         app.navigationBars.buttons["設定"].tap()
         snapshot("large-5-settings")
+        app.swipeUp()
+        snapshot("large-5-settings-end")
+        app.swipeDown()
         app.buttons["編輯尺寸與個人資料"].tap()
         snapshot("large-6-edit")
+        app.swipeUp()
+        snapshot("large-6-edit-end")
     }
 
     // MARK: - Elements

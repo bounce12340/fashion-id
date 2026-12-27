@@ -23,10 +23,23 @@ struct SizeCheckView: View {
                     HStack {
                         Text(t[.sizeChart])
                         Spacer()
-                        Picker(t[.sizeChart], selection: $chosenID) {
-                            Text(t[.sizeStandardName]).tag(UUID?.none)
-                            ForEach(customCharts) { Text($0.name).tag(UUID?.some($0.id)) }
+                        // A plain menu picker does not grow when a long name wraps at large text sizes.
+                        let name = customCharts.first { $0.id == chosenID }?.name ?? t[.sizeStandardName]
+                        Menu {
+                            Picker(t[.sizeChart], selection: $chosenID) {
+                                Text(t[.sizeStandardName]).tag(UUID?.none)
+                                ForEach(customCharts) { Text($0.name).tag(UUID?.some($0.id)) }
+                            }
+                            .pickerStyle(.inline)
+                            .labelsHidden()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(name).multilineTextAlignment(.trailing)
+                                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                            }
+                            .frame(minHeight: 32)
                         }
+                        .accessibilityLabel("\(t[.sizeChart]), \(name)")
                         .accessibilityIdentifier("chart-picker")
                     }
                     Divider()

@@ -1,0 +1,274 @@
+/* tab */
+"tabMyId" = "我的ID";
+"tabTryOn" = "试穿";
+"tabSize" = "尺码";
+
+/* welcome */
+"welcomeTagline" = "先看看穿在\n自己身上的样子。";
+"welcomeSubtitle" = "用自己的照片模拟试穿，再用你的尺寸对照尺码表。";
+"welcomeButton" = "创建我的时尚ID";
+
+/* meas */
+"measStep" = "第 1 步，共 3 步";
+"measTitle" = "你的尺寸";
+"measSubtitle" = "用来对照尺码表。尺寸只保存在这台设备上，不会上传。";
+"measFirstName" = "名字";
+"measFirstNamePlaceholder" = "我们该怎么称呼你？";
+"measBust" = "胸围";
+"measWaist" = "腰围";
+"measHips" = "臀围";
+"measHeight" = "身高";
+"measShoulder" = "肩宽";
+"measArmLength" = "手臂长度";
+"measOptional" = "可选";
+"measBodyRatio" = "身体比例";
+"measLongerTorso" = "上身较长";
+"measEqual" = "上下等长";
+"measLongerLegs" = "腿部较长";
+"measStyleTags" = "风格标签（至少选一个）";
+"measContinue" = "继续";
+"measExample" = "例如 {value}";
+"measErrRequired" = "此项为必填。";
+"measErrNotNumber" = "请输入有效的数字。";
+"measErrRange" = "请输入 {min} 到 {max} {unit} 之间的数值。";
+"measErrSummary" = "请修正标出的字段。";
+"measEditStep" = "编辑个人资料";
+"measEditSubtitle" = "你的时尚ID和照片会保持不变。";
+"measSave" = "保存更改";
+
+/* photos */
+"photosStep" = "第 2 步，共 3 步";
+"photosTitle" = "添加你的照片";
+"photosSubtitle" = "可选。只有正面照会用于虚拟试穿；侧面与背面照只保存在这台设备上，不会上传。";
+"photosGuideTitle" = "让试穿效果更好：";
+"photosGuide1" = "靠着素色墙壁站直";
+"photosGuide2" = "穿着贴身衣物";
+"photosGuide3" = "良好光线，全身可见";
+"photosCreate" = "创建我的时尚ID";
+"photosCreating" = "创建中...";
+"photosSkip" = "先不加照片，直接创建";
+"photosFront" = "正面";
+"photosSide" = "侧面";
+"photosBack" = "背面";
+"photosManageSubtitle" = "点击照片框即可添加或更换照片。只有正面照会用于试穿，而且提交试穿时才会上传；侧面与背面照不会离开这台设备。";
+"photosRemove" = "移除";
+"photosSaveFailed" = "无法保存照片，请再试一次。";
+"photosPickFailed" = "无法打开这张照片，请换一张。";
+
+/* created */
+"createdCongrats" = "{name}，欢迎！";
+"createdTitle" = "你的时尚ID\n已创建完成。";
+"createdSub" = "保存在这台设备上";
+"createdDescription" = "这组 ID 是在你的设备上随机生成的，可以用二维码分享，不会包含尺寸与照片。接下来可以查询尺码，或试穿看看。";
+"createdStart" = "开始使用";
+"createdFailed" = "无法创建时尚ID，请重试。";
+"createdExists" = "这台设备上已经有时尚ID，因此没有创建新的。";
+
+/* home */
+"homeQuickActions" = "快速操作";
+"homeTryOnLook" = "虚拟试穿";
+"homeCheckSize" = "查询尺码";
+"homeShareId" = "分享我的ID";
+"homeBodyProfile" = "身体数据";
+"homeUnit" = "单位";
+"homePhotos" = "照片";
+"homeUploaded" = "已添加 {n} / 3 张";
+"homeGreeting" = "你好，{name}";
+
+/* tryon */
+"tryonTitle" = "虚拟试穿";
+"tryonSubtitle" = "用你的照片模拟服装穿在身上的样子";
+"tryonClothingItem" = "服装品项";
+"tryonUrlPlaceholder" = "商品页或图片链接（https://…）";
+"tryonOr" = "或";
+"tryonUploadGarment" = "选择服装照片";
+"tryonCategory" = "类别";
+"tryonGenerate" = "生成试穿效果";
+"tryonGenerating" = "生成中...";
+"tryonLoadingNote" = "通常需要 10–20 秒，有时会更久。等待时可以先切换到其他标签页。";
+"tryonHowItWorks" = "运作方式";
+"tryonHow1" = "1. 粘贴商品页或图片链接，或选择一张服装照片。有些商店会阻止自动读取，这时请改用照片。";
+"tryonHow2" = "2. 选择服装类别";
+"tryonHow3" = "3. AI 服务会把你的照片与服装合成。过程不会用到你的尺寸，所以图片无法判断尺码是否合身。";
+"tryonResult" = "试穿结果";
+"tryonSave" = "保存";
+"tryonShare" = "分享";
+"tryonShop" = "购买";
+"tryonTryAnother" = "试试其他服装";
+"tryonPermissionNeeded" = "需要授权";
+"tryonPermissionMsg" = "请允许 Fashion ID 将照片添加到你的相册。";
+"tryonAddClothing" = "请添加服装品项";
+"tryonAddClothingMsg" = "请粘贴商品链接或选择服装照片。";
+"tryonNoModelPhoto" = "需要你的照片";
+"tryonNoModelPhotoMsg" = "请先添加一张你自己的照片才能试穿。";
+"tryonModelPhoto" = "你的照片";
+"tryonAddModelPhoto" = "添加你的照片";
+"tryonInvalidUrl" = "链接格式不正确";
+"tryonInvalidUrlMsg" = "请粘贴以 https:// 开头的完整链接。";
+"tryonCatTops" = "上衣";
+"tryonCatBottoms" = "下装";
+"tryonCatDresses" = "连衣裙";
+"tryonCatOuterwear" = "外套";
+"tryonFailedTitle" = "试穿失败";
+"tryonErrNotConfigured" = "此版本尚未配置虚拟试穿服务，仍可使用尺码查询。";
+"tryonErrNetwork" = "网络错误，请检查连接后再试一次。";
+"tryonErrUnconfirmed" = "发送时连接中断。请检查网络连接，再点击“继续查询”，不会重复计算次数。";
+"tryonErrServer" = "试穿服务暂时无法使用，请稍后再试。";
+"tryonErrFailed" = "无法生成这次试穿，请换一张照片或服装图片。";
+"tryonErrTimeout" = "处理时间比预期久，请稍后再查询一次。";
+"tryonConsentTitle" = "第一次试穿之前";
+"tryonConsentBody" = "你的照片与服装图片（或链接）会经由我们的服务器传给第三方 AI 服务 FASHN，由它生成试穿图片。我们的服务器不会保存你的照片。你的名字、尺寸、侧面照与背面照都不会发送。\n\n请只使用自己的照片，或已取得当事人同意的照片。你可以在“设置”中撤回同意。";
+"tryonConsentAgree" = "我同意";
+"tryonConsentDecline" = "暂时不要";
+"tryonSaved" = "已保存到你的相册。";
+"tryonSaveFailed" = "无法保存图片。";
+"tryonErrRateLimited" = "短时间内操作太多次，请等一分钟后再试。";
+"tryonErrDailyLimit" = "今天的试穿次数已达上限，请明天再试。";
+"tryonErrBusy" = "试穿服务目前繁忙，请过几分钟再试。";
+"tryonErrImageTooLarge" = "图片文件太大，请换一张较小的图片。";
+"tryonErrInvalidImage" = "无法读取其中一张图片或链接，请换一张照片或链接。";
+"tryonErrNoProductImage" = "在这个页面找不到商品图片。请把服装图片保存下来或截图，再改用照片上传。";
+"tryonUnavailableTitle" = "目前无法使用试穿";
+"tryonResuming" = "正在查询上次的试穿...";
+"tryonPendingTitle" = "上次的试穿还没完成";
+"tryonPendingMsg" = "继续查询不会多算一次试穿。要开始新的试穿，请先放弃这次试穿。";
+"tryonPendingContinue" = "继续查询";
+"tryonPendingDiscard" = "放弃这次试穿";
+"tryonAiLabel" = "AI 生成";
+"tryonAiNote" = "这是 AI 生成的模拟图片，和实际穿着可能不同，也无法判断尺码是否合身。";
+"tryonNotInHistory" = "这张图片没有保存到试穿记录。想保留的话，请保存到相册。";
+"tryonImageFailed" = "无法显示图片。";
+
+/* size */
+"sizeTitle" = "尺码查询";
+"sizeSubtitle" = "用你的尺寸对照尺码表";
+"sizeChart" = "尺码表";
+"sizeRecommendedSize" = "建议尺码";
+"sizeYourMeasurements" = "你的尺寸";
+"sizeSizeHeader" = "尺码";
+"sizeBustHeader" = "胸围";
+"sizeWaistHeader" = "腰围";
+"sizeHipsHeader" = "臀围";
+"sizeNoteWithin" = "你的{dimension}（{value}）符合 {size} 的范围（{range}）。";
+"sizeNoteAbove" = "你的{dimension}（{value}）超过 {size} 的范围（{range}），这个部位可能会偏紧。";
+"sizeNoteBelow" = "你的{dimension}（{value}）低于 {size} 的范围（{range}），这个部位可能会偏松。";
+"sizeStandardName" = "美国标准";
+"sizeManageCharts" = "我的尺码表";
+"sizeOutAbove" = "你的尺寸超过这张表的最大尺码。{size} 只是最接近的尺码，可能会太小。";
+"sizeOutBelow" = "你的尺寸小于这张表的最小尺码。{size} 只是最接近的尺码，可能会太大。";
+"sizeDisclaimer" = "仅供参考。每家店的尺码不同，请以商家的尺码表为准。";
+
+/* settings */
+"settingsYourFashionId" = "你的时尚ID";
+"settingsCopyId" = "复制ID";
+"settingsAccount" = "账号";
+"settingsEditMeasurements" = "编辑尺寸与个人资料";
+"settingsManagePhotos" = "管理照片";
+"settingsExportData" = "导出我的数据";
+"settingsPreferences" = "偏好设置";
+"settingsMeasurementUnits" = "测量单位";
+"settingsAbout" = "关于";
+"settingsPrivacy" = "隐私政策";
+"settingsTerms" = "服务条款";
+"settingsVersion" = "应用版本";
+"settingsLanguage" = "语言";
+"settingsDeleteAccount" = "删除账号";
+"settingsDeleteMessage" = "这会从这台设备永久删除你的时尚ID、尺寸、照片、试穿记录与尺码表，而且无法恢复。已经保存到相册或分享出去的图片不受影响。";
+"settingsDeleteConfirm" = "删除";
+"settingsCopied" = "已复制！";
+"settingsTryonConsent" = "AI 试穿同意";
+"settingsConsentGranted" = "已同意";
+"settingsConsentNotGranted" = "尚未同意";
+"settingsConsentRevokeTitle" = "要撤回同意吗？";
+"settingsConsentRevokeMsg" = "下次试穿前我们会再次询问你。";
+"settingsConsentRevoke" = "撤回";
+"settingsDataNote" = "你的数据保存在这台设备上，没有服务器账号。数据可能包含在你自己的设备备份中（例如 iCloud），在这里删除账号不会移除备份里的副本。";
+"settingsTitle" = "设置";
+
+/* common */
+"commonCancel" = "取消";
+"commonClose" = "关闭";
+"commonError" = "出错了，请再试一次。";
+"commonRetry" = "重试";
+"commonDelete" = "删除";
+"commonOpenSettings" = "打开设置";
+"commonLinkFailed" = "无法打开这个链接。";
+"commonDiscardTitle" = "要放弃更改吗？";
+"commonDiscardMsg" = "你的更改尚未保存。";
+"commonDiscard" = "放弃更改";
+"commonKeepEditing" = "继续编辑";
+"commonDone" = "完成";
+
+/* unit */
+"unitImperial" = "英制（英寸）";
+"unitMetric" = "公制（厘米）";
+
+/* style */
+"styleCasual" = "休闲";
+"styleMinimalist" = "极简";
+"styleBold" = "大胆";
+"styleRomantic" = "浪漫";
+"styleFormal" = "正式";
+"styleStreetwear" = "街头";
+
+/* share */
+"shareSubtitle" = "扫描二维码只会看到你的时尚ID，不包含尺寸与照片。";
+"shareButton" = "分享ID";
+"shareMessage" = "我的时尚ID：{id}";
+
+/* load */
+"loadErrorTitle" = "无法读取你的数据";
+"loadErrorMsg" = "你的时尚ID可能还在这台设备上，请先重试。如果一直失败，可以删除数据并重新开始。";
+"loadStartOver" = "删除数据并重新开始";
+
+/* report */
+"reportButton" = "举报这张图片";
+"reportTitle" = "举报这张图片";
+"reportIntro" = "举报会包含原因、你的说明与试穿编号，不含图片，90 天后删除。请不要填写个人信息。";
+"reportInappropriate" = "裸露或不当内容";
+"reportWrongBody" = "身体或脸部明显错误";
+"reportOffensive" = "冒犯或仇恨内容";
+"reportOther" = "其他";
+"reportComment" = "补充说明（可选）";
+"reportSubmit" = "提交举报";
+"reportSending" = "发送中...";
+"reportDone" = "谢谢，已收到你的举报。";
+"reportFailed" = "无法提交举报，请稍后再试。";
+
+/* history */
+"historyLabel" = "试穿记录";
+"historySubtitle" = "保留最近 {max} 条结果，只保存在这台设备上。";
+"historyEmpty" = "还没有试穿记录，完成的结果会显示在这里。";
+"historyLoadFailed" = "无法读取试穿记录。";
+"historyDeleteTitle" = "要删除这条试穿记录吗？";
+"historyDeleteMsg" = "图片会从这台设备上移除。";
+
+/* charts */
+"chartsLabel" = "我的尺码表";
+"chartsSubtitle" = "把商家的“身体尺寸”对照表抄进来，就能在尺码查询中选用。";
+"chartsEmpty" = "还没有尺码表。";
+"chartsAdd" = "添加尺码表";
+"chartsNewTitle" = "添加尺码表";
+"chartsEditTitle" = "编辑尺码表";
+"chartsName" = "名称";
+"chartsNamePlaceholder" = "例如商店名称";
+"chartsUnitHint" = "请选择商家使用的单位，切换时不会换算数字。";
+"chartsRowHint" = "请由小到大填写。商家没有提供的部位可以留空。";
+"chartsSize" = "尺码";
+"chartsSizePlaceholder" = "例如 M 或 38";
+"chartsMin" = "最小";
+"chartsMax" = "最大";
+"chartsAddRow" = "添加一个尺码";
+"chartsRemoveRow" = "移除";
+"chartsSave" = "保存尺码表";
+"chartsRowCount" = "{n} 个尺码 · {unit}";
+"chartsDeleteTitle" = "要删除“{name}”吗？";
+"chartsDeleteMsg" = "删除后无法恢复。";
+"chartsLimit" = "最多可以保存 {max} 张尺码表，请先删除一张再添加。";
+"chartsLoadFailed" = "无法读取尺码表。";
+"chartsSaveFailed" = "无法保存尺码表，请重试。";
+"chartsErrTooLong" = "最多 {max} 个字。";
+"chartsErrMinAboveMax" = "最小值不能大于最大值。";
+"chartsErrNoRows" = "请至少填写一个尺码。";
+"chartsErrTooManyRows" = "一张表最多 {max} 个尺码。";
+"chartsErrNoRanges" = "这个尺码至少要填一个部位。";

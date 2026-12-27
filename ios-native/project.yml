@@ -1,0 +1,59 @@
+# 產生 Xcode 專案：xcodegen generate（brew install xcodegen）
+name: FashionID
+options:
+  minimumXcodeGenVersion: 2.40.0
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  FashionIDCore:
+    path: Core
+targets:
+  FashionID:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: FashionIDCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.joshtsai.fashionid
+        INFOPLIST_FILE: Config/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SUPPORTS_MACCATALYST: false
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: false
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: false
+    preBuildScripts:
+      - name: Require the try-on proxy for archives
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$ACTION" = install ] && [ -z "$TRYON_PROXY" ]; then
+            echo "error: TRYON_PROXY 是空的，這個版本的試穿不能用。請在 Config/Local.xcconfig 填入 proxy 位址。"
+            exit 1
+          fi
+  FashionIDUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: FashionID
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.joshtsai.fashionid.uitests
+        GENERATE_INFOPLIST_FILE: true
+schemes:
+  FashionID:
+    build:
+      targets:
+        FashionID: all
+        FashionIDUITests: [test]
+    test:
+      targets: [FashionIDUITests]

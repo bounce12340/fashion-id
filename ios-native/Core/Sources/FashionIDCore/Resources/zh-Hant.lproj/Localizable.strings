@@ -1,0 +1,274 @@
+/* tab */
+"tabMyId" = "我的ID";
+"tabTryOn" = "試穿";
+"tabSize" = "尺碼";
+
+/* welcome */
+"welcomeTagline" = "先看看穿在\n自己身上的樣子。";
+"welcomeSubtitle" = "用自己的照片模擬試穿，再用你的尺寸比對尺碼表。";
+"welcomeButton" = "建立我的時尚ID";
+
+/* meas */
+"measStep" = "第 1 步，共 3 步";
+"measTitle" = "你的尺寸";
+"measSubtitle" = "用來比對尺碼表。尺寸只存在這台裝置上，不會上傳。";
+"measFirstName" = "名字";
+"measFirstNamePlaceholder" = "我們該怎麼稱呼你？";
+"measBust" = "胸圍";
+"measWaist" = "腰圍";
+"measHips" = "臀圍";
+"measHeight" = "身高";
+"measShoulder" = "肩寬";
+"measArmLength" = "手臂長度";
+"measOptional" = "選填";
+"measBodyRatio" = "身體比例";
+"measLongerTorso" = "上身較長";
+"measEqual" = "上下等長";
+"measLongerLegs" = "腿部較長";
+"measStyleTags" = "風格標籤（至少選一個）";
+"measContinue" = "繼續";
+"measExample" = "例如 {value}";
+"measErrRequired" = "此欄位為必填。";
+"measErrNotNumber" = "請輸入有效的數字。";
+"measErrRange" = "請輸入 {min} 到 {max} {unit} 之間的數值。";
+"measErrSummary" = "請修正標示的欄位。";
+"measEditStep" = "編輯個人資料";
+"measEditSubtitle" = "你的時尚ID和照片會保持不變。";
+"measSave" = "儲存變更";
+
+/* photos */
+"photosStep" = "第 2 步，共 3 步";
+"photosTitle" = "新增你的照片";
+"photosSubtitle" = "選填。只有正面照會用於虛擬試穿；側面與背面照只存在這台裝置上，不會上傳。";
+"photosGuideTitle" = "讓試穿效果更好：";
+"photosGuide1" = "靠著素色牆壁站直";
+"photosGuide2" = "穿著貼身衣物";
+"photosGuide3" = "良好光線，全身可見";
+"photosCreate" = "建立我的時尚ID";
+"photosCreating" = "建立中...";
+"photosSkip" = "先不加照片，直接建立";
+"photosFront" = "正面";
+"photosSide" = "側面";
+"photosBack" = "背面";
+"photosManageSubtitle" = "點選欄位即可新增或更換照片。只有正面照會用於試穿，而且送出試穿時才會上傳；側面與背面照不會離開這台裝置。";
+"photosRemove" = "移除";
+"photosSaveFailed" = "無法儲存照片，請再試一次。";
+"photosPickFailed" = "無法開啟這張照片，請換一張。";
+
+/* created */
+"createdCongrats" = "{name}，歡迎！";
+"createdTitle" = "你的時尚ID\n已建立完成。";
+"createdSub" = "儲存在這台裝置上";
+"createdDescription" = "這組 ID 是在你的裝置上隨機產生的，可以用 QR code 分享，不會包含尺寸與照片。接下來可以查詢尺碼，或試穿看看。";
+"createdStart" = "開始使用";
+"createdFailed" = "無法建立時尚ID，請再試一次。";
+"createdExists" = "這台裝置上已經有時尚ID，因此沒有建立新的。";
+
+/* home */
+"homeQuickActions" = "快速操作";
+"homeTryOnLook" = "虛擬試穿";
+"homeCheckSize" = "查詢尺碼";
+"homeShareId" = "分享我的ID";
+"homeBodyProfile" = "身體資料";
+"homeUnit" = "單位";
+"homePhotos" = "照片";
+"homeUploaded" = "已新增 {n} / 3 張";
+"homeGreeting" = "你好，{name}";
+
+/* tryon */
+"tryonTitle" = "虛擬試穿";
+"tryonSubtitle" = "用你的照片模擬服裝穿在身上的樣子";
+"tryonClothingItem" = "服裝品項";
+"tryonUrlPlaceholder" = "商品頁或圖片連結（https://…）";
+"tryonOr" = "或";
+"tryonUploadGarment" = "選擇服裝照片";
+"tryonCategory" = "類別";
+"tryonGenerate" = "生成試穿效果";
+"tryonGenerating" = "生成中...";
+"tryonLoadingNote" = "通常需要 10–20 秒，有時會更久。等待時可以先切換到其他分頁。";
+"tryonHowItWorks" = "運作方式";
+"tryonHow1" = "1. 貼上商品頁或圖片連結，或選擇一張服裝照片。有些商店會擋下自動讀取，這時請改用照片。";
+"tryonHow2" = "2. 選擇服裝類別";
+"tryonHow3" = "3. AI 服務會把你的照片與服裝合成。過程不會用到你的尺寸，所以圖片無法判斷尺碼是否合身。";
+"tryonResult" = "試穿結果";
+"tryonSave" = "儲存";
+"tryonShare" = "分享";
+"tryonShop" = "購買";
+"tryonTryAnother" = "試試其他服裝";
+"tryonPermissionNeeded" = "需要授權";
+"tryonPermissionMsg" = "請允許 Fashion ID 將照片加入你的相簿。";
+"tryonAddClothing" = "請新增服裝品項";
+"tryonAddClothingMsg" = "請貼上商品連結或選擇服裝照片。";
+"tryonNoModelPhoto" = "需要你的照片";
+"tryonNoModelPhotoMsg" = "請先新增一張你自己的照片才能試穿。";
+"tryonModelPhoto" = "你的照片";
+"tryonAddModelPhoto" = "新增你的照片";
+"tryonInvalidUrl" = "連結格式不正確";
+"tryonInvalidUrlMsg" = "請貼上以 https:// 開頭的完整連結。";
+"tryonCatTops" = "上衣";
+"tryonCatBottoms" = "下身";
+"tryonCatDresses" = "洋裝";
+"tryonCatOuterwear" = "外套";
+"tryonFailedTitle" = "試穿失敗";
+"tryonErrNotConfigured" = "此版本尚未設定虛擬試穿服務，仍可使用尺碼查詢。";
+"tryonErrNetwork" = "網路錯誤，請檢查連線後再試一次。";
+"tryonErrUnconfirmed" = "送出時連線中斷。請檢查網路連線，再按「繼續查詢」，不會重複計算次數。";
+"tryonErrServer" = "試穿服務暫時無法使用，請稍後再試。";
+"tryonErrFailed" = "無法生成這次試穿，請換一張照片或服裝圖片。";
+"tryonErrTimeout" = "處理時間比預期久，請稍後再查詢一次。";
+"tryonConsentTitle" = "第一次試穿之前";
+"tryonConsentBody" = "你的照片與服裝圖片（或連結）會經由我們的伺服器傳給第三方 AI 服務 FASHN，由它產生試穿圖片。我們的伺服器不會保存你的照片。你的名字、尺寸、側面照與背面照都不會傳送。\n\n請只使用自己的照片，或已取得當事人同意的照片。你可以在「設定」中撤回同意。";
+"tryonConsentAgree" = "我同意";
+"tryonConsentDecline" = "暫時不要";
+"tryonSaved" = "已儲存到你的相簿。";
+"tryonSaveFailed" = "無法儲存圖片。";
+"tryonErrRateLimited" = "短時間內操作太多次，請等一分鐘後再試。";
+"tryonErrDailyLimit" = "今天的試穿次數已達上限，請明天再試。";
+"tryonErrBusy" = "試穿服務目前忙碌，請過幾分鐘再試。";
+"tryonErrImageTooLarge" = "圖片檔案太大，請換一張較小的圖片。";
+"tryonErrInvalidImage" = "無法讀取其中一張圖片或連結，請換一張照片或連結。";
+"tryonErrNoProductImage" = "在這個頁面找不到商品圖片。請把服裝圖片存下來或截圖，再改用照片上傳。";
+"tryonUnavailableTitle" = "目前無法使用試穿";
+"tryonResuming" = "正在查詢上次的試穿...";
+"tryonPendingTitle" = "上次的試穿還沒完成";
+"tryonPendingMsg" = "繼續查詢不會多算一次試穿。要開始新的試穿，請先放棄這一筆。";
+"tryonPendingContinue" = "繼續查詢";
+"tryonPendingDiscard" = "放棄這一筆";
+"tryonAiLabel" = "AI 生成";
+"tryonAiNote" = "這是 AI 產生的模擬圖片，和實際穿著可能不同，也無法判斷尺碼是否合身。";
+"tryonNotInHistory" = "這張圖片沒有存進試穿紀錄。想保留的話，請儲存到相簿。";
+"tryonImageFailed" = "無法顯示圖片。";
+
+/* size */
+"sizeTitle" = "尺碼查詢";
+"sizeSubtitle" = "用你的尺寸比對尺碼表";
+"sizeChart" = "尺碼表";
+"sizeRecommendedSize" = "建議尺碼";
+"sizeYourMeasurements" = "你的尺寸";
+"sizeSizeHeader" = "尺碼";
+"sizeBustHeader" = "胸圍";
+"sizeWaistHeader" = "腰圍";
+"sizeHipsHeader" = "臀圍";
+"sizeNoteWithin" = "你的{dimension}（{value}）符合 {size} 的範圍（{range}）。";
+"sizeNoteAbove" = "你的{dimension}（{value}）超過 {size} 的範圍（{range}），這個部位可能會偏緊。";
+"sizeNoteBelow" = "你的{dimension}（{value}）低於 {size} 的範圍（{range}），這個部位可能會偏鬆。";
+"sizeStandardName" = "美國標準";
+"sizeManageCharts" = "我的尺碼表";
+"sizeOutAbove" = "你的尺寸超過這張表的最大尺碼。{size} 只是最接近的尺碼，可能會太小。";
+"sizeOutBelow" = "你的尺寸小於這張表的最小尺碼。{size} 只是最接近的尺碼，可能會太大。";
+"sizeDisclaimer" = "僅供參考。每家店的尺碼不同，請以商家的尺碼表為準。";
+
+/* settings */
+"settingsYourFashionId" = "你的時尚ID";
+"settingsCopyId" = "複製ID";
+"settingsAccount" = "帳號";
+"settingsEditMeasurements" = "編輯尺寸與個人資料";
+"settingsManagePhotos" = "管理照片";
+"settingsExportData" = "匯出我的資料";
+"settingsPreferences" = "偏好設定";
+"settingsMeasurementUnits" = "測量單位";
+"settingsAbout" = "關於";
+"settingsPrivacy" = "隱私權政策";
+"settingsTerms" = "服務條款";
+"settingsVersion" = "應用程式版本";
+"settingsLanguage" = "語言";
+"settingsDeleteAccount" = "刪除帳號";
+"settingsDeleteMessage" = "這會從這台裝置永久刪除你的時尚ID、尺寸、照片、試穿紀錄與尺碼表，而且無法復原。已經存到相簿或分享出去的圖片不受影響。";
+"settingsDeleteConfirm" = "刪除";
+"settingsCopied" = "已複製！";
+"settingsTryonConsent" = "AI 試穿同意";
+"settingsConsentGranted" = "已同意";
+"settingsConsentNotGranted" = "尚未同意";
+"settingsConsentRevokeTitle" = "要撤回同意嗎？";
+"settingsConsentRevokeMsg" = "下次試穿前我們會再次詢問你。";
+"settingsConsentRevoke" = "撤回";
+"settingsDataNote" = "你的資料存在這台裝置上，沒有伺服器帳號。資料可能包含在你自己的裝置備份中（例如 iCloud），在這裡刪除帳號不會移除備份裡的副本。";
+"settingsTitle" = "設定";
+
+/* common */
+"commonCancel" = "取消";
+"commonClose" = "關閉";
+"commonError" = "發生錯誤，請再試一次。";
+"commonRetry" = "再試一次";
+"commonDelete" = "刪除";
+"commonOpenSettings" = "開啟設定";
+"commonLinkFailed" = "無法開啟這個連結。";
+"commonDiscardTitle" = "要放棄變更嗎？";
+"commonDiscardMsg" = "你的變更尚未儲存。";
+"commonDiscard" = "放棄變更";
+"commonKeepEditing" = "繼續編輯";
+"commonDone" = "完成";
+
+/* unit */
+"unitImperial" = "英制（英吋）";
+"unitMetric" = "公制（公分）";
+
+/* style */
+"styleCasual" = "休閒";
+"styleMinimalist" = "極簡";
+"styleBold" = "大膽";
+"styleRomantic" = "浪漫";
+"styleFormal" = "正式";
+"styleStreetwear" = "街頭";
+
+/* share */
+"shareSubtitle" = "掃描 QR code 只會看到你的時尚ID，不包含尺寸與照片。";
+"shareButton" = "分享ID";
+"shareMessage" = "我的時尚ID：{id}";
+
+/* load */
+"loadErrorTitle" = "無法讀取你的資料";
+"loadErrorMsg" = "你的時尚ID可能還在這台裝置上，請先再試一次。如果一直失敗，可以刪除資料並重新開始。";
+"loadStartOver" = "刪除資料並重新開始";
+
+/* report */
+"reportButton" = "回報這張圖片";
+"reportTitle" = "回報這張圖片";
+"reportIntro" = "回報會包含原因、你的說明與試穿編號，不含圖片，90 天後刪除。請不要填寫個人資料。";
+"reportInappropriate" = "裸露或不當內容";
+"reportWrongBody" = "身體或臉部明顯錯誤";
+"reportOffensive" = "冒犯或仇恨內容";
+"reportOther" = "其他";
+"reportComment" = "補充說明（選填）";
+"reportSubmit" = "送出回報";
+"reportSending" = "傳送中...";
+"reportDone" = "謝謝，已收到你的回報。";
+"reportFailed" = "無法送出回報，請稍後再試。";
+
+/* history */
+"historyLabel" = "試穿紀錄";
+"historySubtitle" = "保留最近 {max} 筆結果，只存在這台裝置上。";
+"historyEmpty" = "還沒有試穿紀錄，完成的結果會出現在這裡。";
+"historyLoadFailed" = "無法讀取試穿紀錄。";
+"historyDeleteTitle" = "要刪除這筆試穿嗎？";
+"historyDeleteMsg" = "圖片會從這台裝置上移除。";
+
+/* charts */
+"chartsLabel" = "我的尺碼表";
+"chartsSubtitle" = "把商家的「身體尺寸」對照表抄進來，就能在尺碼查詢中選用。";
+"chartsEmpty" = "還沒有尺碼表。";
+"chartsAdd" = "新增尺碼表";
+"chartsNewTitle" = "新增尺碼表";
+"chartsEditTitle" = "編輯尺碼表";
+"chartsName" = "名稱";
+"chartsNamePlaceholder" = "例如商店名稱";
+"chartsUnitHint" = "請選擇商家使用的單位，切換時不會換算數字。";
+"chartsRowHint" = "請由小到大填寫。商家沒有提供的部位可以留空。";
+"chartsSize" = "尺碼";
+"chartsSizePlaceholder" = "例如 M 或 38";
+"chartsMin" = "最小";
+"chartsMax" = "最大";
+"chartsAddRow" = "新增一個尺碼";
+"chartsRemoveRow" = "移除";
+"chartsSave" = "儲存尺碼表";
+"chartsRowCount" = "{n} 個尺碼 · {unit}";
+"chartsDeleteTitle" = "要刪除「{name}」嗎？";
+"chartsDeleteMsg" = "刪除後無法復原。";
+"chartsLimit" = "最多可以儲存 {max} 張尺碼表，請先刪除一張再新增。";
+"chartsLoadFailed" = "無法讀取尺碼表。";
+"chartsSaveFailed" = "無法儲存尺碼表，請再試一次。";
+"chartsErrTooLong" = "最多 {max} 個字。";
+"chartsErrMinAboveMax" = "最小值不能大於最大值。";
+"chartsErrNoRows" = "請至少填寫一個尺碼。";
+"chartsErrTooManyRows" = "一張表最多 {max} 個尺碼。";
+"chartsErrNoRanges" = "這個尺碼至少要填一個部位。";

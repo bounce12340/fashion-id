@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// All motion of the app. Rules: only where it explains a change or answers a touch, under 0.3 seconds,
+/// All motion of the app. Rules: only where it explains a change or answers a touch, brief,
 /// never on something that is seen all the time, and without movement when the user has turned on Reduce Motion.
 extension Animation {
     /// Something appears or is replaced: starts fast, so it feels immediate.

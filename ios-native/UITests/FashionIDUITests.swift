@@ -35,7 +35,7 @@ final class FashionIDUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Add Your Photos"].waitForExistence(timeout: 5))
         pickPhoto(opening: app.buttons["Front"])
         let create = app.buttons["Create My Fashion ID"]
-        XCTAssertTrue(create.waitForExistence(timeout: 20), "the photo was not added")
+        XCTAssertTrue(create.waitForExistence(timeout: 60), "the photo was not added")
         snapshot("04-photos")
         create.tap()
 

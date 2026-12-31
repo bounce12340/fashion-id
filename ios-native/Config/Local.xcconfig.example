@@ -1,0 +1,6 @@
+// 複製成 Local.xcconfig 再填。網址不要寫「https://」。
+TRYON_PROXY = your-proxy.example.workers.dev
+PRIVACY_POLICY = example.com/privacy
+TERMS = example.com/terms
+// Apple 開發者帳號的 Team ID（10 個字元），在 developer.apple.com/account 的 Membership 頁面。
+DEVELOPMENT_TEAM =

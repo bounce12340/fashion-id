@@ -1,0 +1,275 @@
+/* tab */
+"tabMyId" = "My ID";
+"tabTryOn" = "Try On";
+"tabSize" = "Size";
+
+/* welcome */
+"welcomeTagline" = "See it on you\nbefore you buy.";
+"welcomeSubtitle" = "Try clothes on a photo of yourself, and compare your measurements with a size chart.";
+"welcomeButton" = "Create My Fashion ID";
+
+/* meas */
+"measStep" = "Step 1 of 3";
+"measTitle" = "Your Measurements";
+"measSubtitle" = "Used to compare you with size charts. Your measurements stay on this device and are never uploaded.";
+"measFirstName" = "First Name";
+"measFirstNamePlaceholder" = "What should we call you?";
+"measBust" = "Bust";
+"measWaist" = "Waist";
+"measHips" = "Hips";
+"measHeight" = "Height";
+"measShoulder" = "Shoulder Width";
+"measArmLength" = "Arm Length";
+"measOptional" = "optional";
+"measBodyRatio" = "Body Ratio";
+"measLongerTorso" = "Longer Torso";
+"measEqual" = "Equal";
+"measLongerLegs" = "Longer Legs";
+"measStyleTags" = "Style Tags (pick at least 1)";
+"measContinue" = "Continue";
+"measExample" = "e.g. {value}";
+"measErrRequired" = "This field is required.";
+"measErrNotNumber" = "Please enter a valid number.";
+"measErrRange" = "Enter a value between {min} and {max} {unit}.";
+"measErrSummary" = "Please fix the highlighted fields.";
+"measEditStep" = "Edit Profile";
+"measEditSubtitle" = "Your Fashion ID and photos stay the same.";
+"measSave" = "Save Changes";
+
+/* photos */
+"photosStep" = "Step 2 of 3";
+"photosTitle" = "Add Your Photos";
+"photosSubtitle" = "Optional. Only the front photo is used for virtual try-on. Side and back photos are just kept on this device and never uploaded.";
+"photosGuideTitle" = "For a better try-on:";
+"photosGuide1" = "Stand straight against a plain wall";
+"photosGuide2" = "Wear form-fitting clothing";
+"photosGuide3" = "Good lighting, full body visible";
+"photosCreate" = "Create My Fashion ID";
+"photosCreating" = "Creating...";
+"photosSkip" = "Continue without photos";
+"photosFront" = "Front";
+"photosSide" = "Side";
+"photosBack" = "Back";
+"photosManageSubtitle" = "Tap a slot to add or replace a photo. Only the front photo is used for try-on, and it is sent only when you start one. Side and back photos never leave this device.";
+"photosRemove" = "Remove";
+"photosSaveFailed" = "Could not save the photo. Please try again.";
+"photosPickFailed" = "Could not open this photo. Please choose another one.";
+
+/* created */
+"createdCongrats" = "Welcome, {name}!";
+"createdTitle" = "Your Fashion ID\nis ready.";
+"createdSub" = "Stored on this device";
+"createdDescription" = "This ID was generated at random on your device. You can share it as a QR code; it never includes your measurements or photos. Next, look up your size or try something on.";
+"createdStart" = "Get Started";
+"createdFailed" = "Could not create your Fashion ID. Please try again.";
+"createdExists" = "There is already a Fashion ID on this device, so no new one was created.";
+
+/* home */
+"homeQuickActions" = "Quick actions";
+"homeTryOnLook" = "Try On a Look";
+"homeCheckSize" = "Check My Size";
+"homeShareId" = "Share My ID";
+"homeBodyProfile" = "Body profile";
+"homeUnit" = "Unit";
+"homePhotos" = "Photos";
+"homeUploaded" = "{n} / 3 added";
+"homeGreeting" = "Hello, {name}";
+
+/* tryon */
+"tryonTitle" = "Virtual Try-On";
+"tryonSubtitle" = "Simulate how a piece of clothing could look on your photo";
+"tryonClothingItem" = "Clothing item";
+"tryonUrlPlaceholder" = "Product page or image link (https://…)";
+"tryonOr" = "or";
+"tryonUploadGarment" = "Choose a Garment Photo";
+"tryonCategory" = "Category";
+"tryonGenerate" = "Generate Try-On";
+"tryonGenerating" = "Generating...";
+"tryonLoadingNote" = "Usually takes 10–20 seconds, sometimes longer. You can switch to another tab while you wait.";
+"tryonHowItWorks" = "How it works";
+"tryonHow1" = "1. Paste a product page or image link, or choose a photo of the garment. Some shops block automatic access; use a photo then.";
+"tryonHow2" = "2. Select the clothing category";
+"tryonHow3" = "3. An AI service combines your photo with the garment. Your measurements are not used, so the image does not show whether a size fits.";
+"tryonResult" = "Try-on result";
+"tryonSave" = "Save";
+"tryonShare" = "Share";
+"tryonShop" = "Shop";
+"tryonTryAnother" = "Try Another Item";
+"tryonPermissionNeeded" = "Permission needed";
+"tryonPermissionMsg" = "Please allow Fashion ID to add photos to your library.";
+"tryonAddClothing" = "Add a clothing item";
+"tryonAddClothingMsg" = "Paste a product link or choose a garment photo.";
+"tryonNoModelPhoto" = "Model Photo Required";
+"tryonNoModelPhotoMsg" = "Please add a photo of yourself to try on clothes.";
+"tryonModelPhoto" = "Your photo";
+"tryonAddModelPhoto" = "Add a photo of yourself";
+"tryonInvalidUrl" = "Invalid link";
+"tryonInvalidUrlMsg" = "Please paste a full link starting with https://";
+"tryonCatTops" = "Tops";
+"tryonCatBottoms" = "Bottoms";
+"tryonCatDresses" = "Dresses";
+"tryonCatOuterwear" = "Outerwear";
+"tryonFailedTitle" = "Try-On Failed";
+"tryonErrNotConfigured" = "Virtual try-on is not set up in this version. You can still use the size lookup.";
+"tryonErrNetwork" = "Network error. Check your connection and try again.";
+"tryonErrUnconfirmed" = "The connection was lost while sending. Check your connection, then tap Check Again. It will not count twice.";
+"tryonErrServer" = "The try-on service is unavailable right now. Please try again later.";
+"tryonErrFailed" = "We could not generate this try-on. Try a different photo or garment image.";
+"tryonErrTimeout" = "This is taking longer than expected. Please check again in a moment.";
+"tryonConsentTitle" = "Before your first try-on";
+"tryonConsentBody" = "Your photo and the garment image or link are sent through our server to FASHN, a third-party AI service that creates the picture. Our server does not store your photo. Your name, measurements, and side and back photos are not sent.\n\nOnly use photos of yourself, or of someone who has agreed to it. You can withdraw this consent in Settings.";
+"tryonConsentAgree" = "I Agree";
+"tryonConsentDecline" = "Not Now";
+"tryonSaved" = "Saved to your photos.";
+"tryonSavedShort" = "Saved";
+"tryonSaveFailed" = "Could not save the image.";
+"tryonErrRateLimited" = "Too many requests in a short time. Please wait a minute and try again.";
+"tryonErrDailyLimit" = "Today's try-on limit has been reached. Please come back tomorrow.";
+"tryonErrBusy" = "The try-on service is busy. Please try again in a few minutes.";
+"tryonErrImageTooLarge" = "The image is too large. Please use a smaller one.";
+"tryonErrInvalidImage" = "One of the images or the link could not be read. Please use another photo or link.";
+"tryonErrNoProductImage" = "No product picture was found on that page. Save or screenshot the garment and choose it as a photo instead.";
+"tryonUnavailableTitle" = "Try-on is not available";
+"tryonResuming" = "Checking your last try-on...";
+"tryonPendingTitle" = "Your last try-on is not finished";
+"tryonPendingMsg" = "Checking again does not use up another try-on. To start a new one, discard this one first.";
+"tryonPendingContinue" = "Check Again";
+"tryonPendingDiscard" = "Discard";
+"tryonAiLabel" = "AI-generated";
+"tryonAiNote" = "This is a simulated image made by AI. Real clothes may look different, and it does not show whether a size fits.";
+"tryonNotInHistory" = "This image could not be added to your history. Save it to your photos if you want to keep it.";
+"tryonImageFailed" = "The image could not be displayed.";
+
+/* size */
+"sizeTitle" = "Size Check";
+"sizeSubtitle" = "Compare your measurements with a size chart";
+"sizeChart" = "Size chart";
+"sizeRecommendedSize" = "Suggested size";
+"sizeYourMeasurements" = "Your measurements";
+"sizeSizeHeader" = "Size";
+"sizeBustHeader" = "Bust";
+"sizeWaistHeader" = "Waist";
+"sizeHipsHeader" = "Hips";
+"sizeNoteWithin" = "Your {dimension} ({value}) fits the {size} range ({range}).";
+"sizeNoteAbove" = "Your {dimension} ({value}) is above the {size} range ({range}) — it may feel tight here.";
+"sizeNoteBelow" = "Your {dimension} ({value}) is below the {size} range ({range}) — it may feel loose here.";
+"sizeStandardName" = "US Standard";
+"sizeManageCharts" = "My Size Charts";
+"sizeOutAbove" = "Your measurements are above the largest size in this chart. {size} is only the closest one and may be too small.";
+"sizeOutBelow" = "Your measurements are below the smallest size in this chart. {size} is only the closest one and may be too large.";
+"sizeDisclaimer" = "For reference only. Sizes differ between shops, so check the seller's own chart.";
+
+/* settings */
+"settingsYourFashionId" = "Your Fashion ID";
+"settingsCopyId" = "Copy ID";
+"settingsAccount" = "Account";
+"settingsEditMeasurements" = "Edit Measurements & Profile";
+"settingsManagePhotos" = "Manage Photos";
+"settingsExportData" = "Export My Data";
+"settingsPreferences" = "Preferences";
+"settingsMeasurementUnits" = "Measurement Units";
+"settingsAbout" = "About";
+"settingsPrivacy" = "Privacy Policy";
+"settingsTerms" = "Terms of Service";
+"settingsVersion" = "App Version";
+"settingsLanguage" = "Language";
+"settingsDeleteAccount" = "Delete Account";
+"settingsDeleteMessage" = "This permanently deletes your Fashion ID, measurements, photos, try-on history and size charts from this device. It cannot be undone. Pictures you saved to your photo library or shared are not affected.";
+"settingsDeleteConfirm" = "Delete";
+"settingsCopied" = "Copied!";
+"settingsTryonConsent" = "AI Try-On Consent";
+"settingsConsentGranted" = "Granted";
+"settingsConsentNotGranted" = "Not granted";
+"settingsConsentRevokeTitle" = "Withdraw consent?";
+"settingsConsentRevokeMsg" = "We will ask again before your next try-on.";
+"settingsConsentRevoke" = "Withdraw";
+"settingsDataNote" = "There is no account on a server: your data is stored on this device. It may be included in your own device backups (such as iCloud). Deleting your account here does not remove copies in backups.";
+"settingsTitle" = "Settings";
+
+/* common */
+"commonCancel" = "Cancel";
+"commonClose" = "Close";
+"commonError" = "Something went wrong. Please try again.";
+"commonRetry" = "Try Again";
+"commonDelete" = "Delete";
+"commonOpenSettings" = "Open Settings";
+"commonLinkFailed" = "Could not open this link.";
+"commonDiscardTitle" = "Discard changes?";
+"commonDiscardMsg" = "Your changes have not been saved.";
+"commonDiscard" = "Discard";
+"commonKeepEditing" = "Keep Editing";
+"commonDone" = "Done";
+
+/* unit */
+"unitImperial" = "Imperial (inches)";
+"unitMetric" = "Metric (cm)";
+
+/* style */
+"styleCasual" = "Casual";
+"styleMinimalist" = "Minimalist";
+"styleBold" = "Bold";
+"styleRomantic" = "Romantic";
+"styleFormal" = "Formal";
+"styleStreetwear" = "Streetwear";
+
+/* share */
+"shareSubtitle" = "Scanning this code shows only your Fashion ID. Measurements and photos are not included.";
+"shareButton" = "Share ID";
+"shareMessage" = "My Fashion ID: {id}";
+
+/* load */
+"loadErrorTitle" = "Your data could not be loaded";
+"loadErrorMsg" = "Your Fashion ID may still be on this device. Try again first. If that keeps failing, you can delete the data and start over.";
+"loadStartOver" = "Delete Data and Start Over";
+
+/* report */
+"reportButton" = "Report this image";
+"reportTitle" = "Report this image";
+"reportIntro" = "Your report includes the reason, your note and the try-on number, not the image. It is deleted after 90 days. Please do not enter personal information.";
+"reportInappropriate" = "Sexual or inappropriate content";
+"reportWrongBody" = "My body or face looks wrong";
+"reportOffensive" = "Offensive or hateful";
+"reportOther" = "Something else";
+"reportComment" = "Add a note (optional)";
+"reportSubmit" = "Send Report";
+"reportSending" = "Sending...";
+"reportDone" = "Thank you. Your report has been sent.";
+"reportFailed" = "Could not send the report. Please try again later.";
+
+/* history */
+"historyLabel" = "Try-On History";
+"historySubtitle" = "Your last {max} results, stored only on this device.";
+"historyEmpty" = "No try-ons yet. Finished results will show up here.";
+"historyLoadFailed" = "Could not load your history.";
+"historyDeleteTitle" = "Delete this try-on?";
+"historyDeleteMsg" = "The image will be removed from this device.";
+
+/* charts */
+"chartsLabel" = "My Size Charts";
+"chartsSubtitle" = "Copy a shop's body measurement chart here, then pick it in Size Check.";
+"chartsEmpty" = "No size charts yet.";
+"chartsAdd" = "Add a Size Chart";
+"chartsNewTitle" = "New Size Chart";
+"chartsEditTitle" = "Edit Size Chart";
+"chartsName" = "Name";
+"chartsNamePlaceholder" = "e.g. the shop's name";
+"chartsUnitHint" = "Pick the unit the shop uses. Switching does not convert the numbers.";
+"chartsRowHint" = "Enter sizes from smallest to largest. Leave a measurement empty if the shop does not list it.";
+"chartsSize" = "Size";
+"chartsSizePlaceholder" = "e.g. M or 38";
+"chartsMin" = "from";
+"chartsMax" = "to";
+"chartsAddRow" = "Add a Size";
+"chartsRemoveRow" = "Remove";
+"chartsSave" = "Save Size Chart";
+"chartsRowCount" = "Sizes: {n} · {unit}";
+"chartsDeleteTitle" = "Delete “{name}”?";
+"chartsDeleteMsg" = "This cannot be undone.";
+"chartsLimit" = "You can save up to {max} size charts. Delete one to add another.";
+"chartsLoadFailed" = "Could not load your size charts.";
+"chartsSaveFailed" = "Could not save the size chart. Please try again.";
+"chartsErrTooLong" = "Use {max} characters or fewer.";
+"chartsErrMinAboveMax" = "The first number must not be larger than the second.";
+"chartsErrNoRows" = "Enter at least one size.";
+"chartsErrTooManyRows" = "A chart can have up to {max} sizes.";
+"chartsErrNoRanges" = "Fill in at least one measurement for this size.";

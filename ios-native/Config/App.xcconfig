@@ -1,0 +1,17 @@
+// 每次建置的設定。這裡的值都會打包進 App，等於公開：不能放任何金鑰（FASHN 金鑰只在 proxy）。
+// 自己的值寫在 Local.xcconfig（不進版本控制，從 Local.xcconfig.example 複製）。
+//
+// 網址不要寫「https://」：xcconfig 會把「//」之後當成註解。App 會自動加上，而且只接受 https。
+
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+
+// 試穿 proxy 的位址。留空時試穿停用；Archive 時不能留空。
+TRYON_PROXY =
+// 留空時「設定」不顯示該連結。
+PRIVACY_POLICY =
+TERMS =
+
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

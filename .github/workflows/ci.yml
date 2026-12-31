@@ -49,3 +49,70 @@ jobs:
         run: npm ci
       - name: Export ${{ matrix.platform }} bundle
         run: npx --no-install expo export --platform ${{ matrix.platform }} --output-dir dist
+
+  # Swift 版 iPhone App（ios-native/）：核心測試、模擬器建置與 UI 測試。proxy 用正式程式，後面接假的 FASHN，不花錢。
+  ios-native-core:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path ios-native/Core
+
+  # One job per test, because each one takes several minutes in the simulator.
+  ios-native:
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - testWholeJourney
+          - testTraditionalChineseAndSizeCharts
+          - testLongestContentInKoreanAndSimplifiedChinese
+    defaults:
+      run:
+        working-directory: ios-native
+    steps:
+      - uses: actions/checkout@v4
+      # Boots while the app is built. A simulator that has just started is so busy that taps get lost and waits time out.
+      - name: Start the simulator
+        run: |
+          id=$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[] | select(.key | contains("iOS")) | .key as $os | .value[]
+              | select(.name == "iPhone 17") | {udid, version: [$os | scan("[0-9]+") | tonumber]}]
+            | sort_by(.version) | last.udid')
+          xcrun simctl boot "$id"
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+      - name: Generate the Xcode project
+        run: |
+          brew install --quiet xcodegen
+          xcodegen generate
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -quiet -project FashionID.xcodeproj -scheme FashionID \
+            -destination "id=$SIMULATOR" -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO
+      - name: UI tests
+        run: |
+          FASHN_API_KEY=test RATE_LIMIT_PER_MINUTE=100 PORT=8787 \
+            node --import ./scripts/fake-fashn.mjs ../server/node.mjs > build/proxy.log 2>&1 &
+          xcrun simctl bootstatus "$SIMULATOR"
+          xcodebuild test-without-building -project FashionID.xcodeproj -scheme FashionID \
+            -destination "id=$SIMULATOR" -derivedDataPath build/dd \
+            -only-testing:FashionIDUITests/FashionIDUITests/${{ matrix.test }} \
+            -resultBundlePath build/ui.xcresult CODE_SIGNING_ALLOWED=NO
+      - name: Collect screenshots
+        if: always()
+        run: |
+          if [ -d build/ui.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/screenshots
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-native-screenshots-${{ matrix.test }}
+          path: |
+            ios-native/build/screenshots
+            ios-native/build/proxy.log
+          if-no-files-found: ignore
+          retention-days: 14

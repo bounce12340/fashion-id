@@ -1,0 +1,275 @@
+/* tab */
+"tabMyId" = "マイID";
+"tabTryOn" = "試着";
+"tabSize" = "サイズ";
+
+/* welcome */
+"welcomeTagline" = "買う前に、\n着た姿をチェック。";
+"welcomeSubtitle" = "自分の写真で服を仮想試着し、自分のサイズをサイズ表と比べられます。";
+"welcomeButton" = "ファッションIDを作成";
+
+/* meas */
+"measStep" = "ステップ 1 / 3";
+"measTitle" = "あなたのサイズ";
+"measSubtitle" = "サイズ表との比較に使います。サイズ情報はこの端末にのみ保存され、アップロードされません。";
+"measFirstName" = "名前";
+"measFirstNamePlaceholder" = "お名前を教えてください";
+"measBust" = "バスト";
+"measWaist" = "ウエスト";
+"measHips" = "ヒップ";
+"measHeight" = "身長";
+"measShoulder" = "肩幅";
+"measArmLength" = "腕の長さ";
+"measOptional" = "任意";
+"measBodyRatio" = "体型バランス";
+"measLongerTorso" = "胴長";
+"measEqual" = "均等";
+"measLongerLegs" = "脚長";
+"measStyleTags" = "スタイルタグ（1つ以上選んでください）";
+"measContinue" = "次へ";
+"measExample" = "例: {value}";
+"measErrRequired" = "この項目は必須です。";
+"measErrNotNumber" = "有効な数値を入力してください。";
+"measErrRange" = "{min}〜{max} {unit} の範囲で入力してください。";
+"measErrSummary" = "表示された項目を修正してください。";
+"measEditStep" = "プロフィール編集";
+"measEditSubtitle" = "ファッションIDと写真はそのまま保持されます。";
+"measSave" = "変更を保存";
+
+/* photos */
+"photosStep" = "ステップ 2 / 3";
+"photosTitle" = "写真を追加";
+"photosSubtitle" = "任意です。仮想試着に使うのは正面の写真だけです。側面と背面の写真はこの端末に保存されるだけで、アップロードされません。";
+"photosGuideTitle" = "よりきれいに試着するために:";
+"photosGuide1" = "無地の壁の前でまっすぐ立ってください";
+"photosGuide2" = "フィットした服を着てください";
+"photosGuide3" = "明るい場所で、全身が映るように";
+"photosCreate" = "ファッションIDを作成";
+"photosCreating" = "作成中...";
+"photosSkip" = "写真なしで作成";
+"photosFront" = "正面";
+"photosSide" = "側面";
+"photosBack" = "背面";
+"photosManageSubtitle" = "枠をタップして写真を追加・変更できます。試着に使うのは正面の写真だけで、試着を開始したときにのみ送信されます。側面と背面の写真はこの端末の外に出ません。";
+"photosRemove" = "削除";
+"photosSaveFailed" = "写真を保存できませんでした。もう一度お試しください。";
+"photosPickFailed" = "この写真を開けませんでした。別の写真を選んでください。";
+
+/* created */
+"createdCongrats" = "{name}さん、ようこそ！";
+"createdTitle" = "ファッションIDが\n準備できました。";
+"createdSub" = "この端末に保存されています";
+"createdDescription" = "このIDは端末上でランダムに生成されました。QRコードでシェアでき、サイズや写真は含まれません。次はサイズを確認するか、試着してみましょう。";
+"createdStart" = "はじめる";
+"createdFailed" = "ファッションIDを作成できませんでした。もう一度お試しください。";
+"createdExists" = "この端末にはすでにファッションIDがあるため、新しく作成しませんでした。";
+
+/* home */
+"homeQuickActions" = "クイックアクション";
+"homeTryOnLook" = "仮想試着";
+"homeCheckSize" = "サイズ確認";
+"homeShareId" = "IDをシェア";
+"homeBodyProfile" = "体型プロフィール";
+"homeUnit" = "単位";
+"homePhotos" = "写真";
+"homeUploaded" = "{n} / 3 枚追加済み";
+"homeGreeting" = "こんにちは、{name}さん";
+
+/* tryon */
+"tryonTitle" = "仮想試着";
+"tryonSubtitle" = "あなたの写真で、服を着た姿をシミュレーションします";
+"tryonClothingItem" = "アパレル商品";
+"tryonUrlPlaceholder" = "商品ページまたは画像のリンク（https://…）";
+"tryonOr" = "または";
+"tryonUploadGarment" = "服の写真を選ぶ";
+"tryonCategory" = "カテゴリー";
+"tryonGenerate" = "試着を生成";
+"tryonGenerating" = "生成中...";
+"tryonLoadingNote" = "通常10〜20秒かかりますが、長くなる場合もあります。待っている間は他のタブを使えます。";
+"tryonHowItWorks" = "使い方";
+"tryonHow1" = "1. 商品ページか画像のリンクを貼り付けるか、服の写真を選びます。自動アクセスを制限しているショップでは、写真をご利用ください。";
+"tryonHow2" = "2. 服のカテゴリーを選択";
+"tryonHow3" = "3. AIサービスがあなたの写真と服を合成します。サイズ情報は使わないため、画像からサイズが合うかどうかは判断できません。";
+"tryonResult" = "試着結果";
+"tryonSave" = "保存";
+"tryonShare" = "シェア";
+"tryonShop" = "購入";
+"tryonTryAnother" = "別の商品を試着";
+"tryonPermissionNeeded" = "権限が必要";
+"tryonPermissionMsg" = "Fashion IDが写真を追加できるように許可してください。";
+"tryonAddClothing" = "衣類を追加してください";
+"tryonAddClothingMsg" = "商品リンクを貼り付けるか、服の写真を選んでください。";
+"tryonNoModelPhoto" = "あなたの写真が必要です";
+"tryonNoModelPhotoMsg" = "試着するには、まずご自身の写真を追加してください。";
+"tryonModelPhoto" = "あなたの写真";
+"tryonAddModelPhoto" = "自分の写真を追加";
+"tryonInvalidUrl" = "リンクが正しくありません";
+"tryonInvalidUrlMsg" = "https:// で始まるリンクをそのまま貼り付けてください。";
+"tryonCatTops" = "トップス";
+"tryonCatBottoms" = "ボトムス";
+"tryonCatDresses" = "ワンピース";
+"tryonCatOuterwear" = "アウター";
+"tryonFailedTitle" = "試着に失敗しました";
+"tryonErrNotConfigured" = "このバージョンでは仮想試着サービスが設定されていません。サイズ確認は利用できます。";
+"tryonErrNetwork" = "ネットワークエラーです。接続を確認してもう一度お試しください。";
+"tryonErrUnconfirmed" = "送信中に接続が切れました。接続を確認してから「もう一度確認」を押してください。回数が二重に数えられることはありません。";
+"tryonErrServer" = "試着サービスは現在ご利用いただけません。しばらくしてからお試しください。";
+"tryonErrFailed" = "試着画像を生成できませんでした。別の写真や服の画像でお試しください。";
+"tryonErrTimeout" = "予想より時間がかかっています。しばらくしてからもう一度確認してください。";
+"tryonConsentTitle" = "初めての試着の前に";
+"tryonConsentBody" = "あなたの写真と服の画像（またはリンク）は、当社のサーバーを経由して、試着画像を作成する第三者のAIサービス「FASHN」に送信されます。当社のサーバーは写真を保存しません。名前、サイズ、側面・背面の写真は送信されません。\n\nご自身の写真、または本人の同意を得た写真のみを使用してください。同意は「設定」から取り消せます。";
+"tryonConsentAgree" = "同意する";
+"tryonConsentDecline" = "今はしない";
+"tryonSaved" = "写真に保存しました。";
+"tryonSavedShort" = "保存済み";
+"tryonSaveFailed" = "画像を保存できませんでした。";
+"tryonErrRateLimited" = "短時間に操作が集中しました。1分ほど待ってからお試しください。";
+"tryonErrDailyLimit" = "本日の試着回数の上限に達しました。明日またお試しください。";
+"tryonErrBusy" = "試着サービスが混み合っています。数分後にもう一度お試しください。";
+"tryonErrImageTooLarge" = "画像のサイズが大きすぎます。小さい画像をお使いください。";
+"tryonErrInvalidImage" = "画像またはリンクを読み取れませんでした。別の写真かリンクをお使いください。";
+"tryonErrNoProductImage" = "このページから商品画像を見つけられませんでした。服の画像を保存するかスクリーンショットを撮り、写真として選んでください。";
+"tryonUnavailableTitle" = "試着は利用できません";
+"tryonResuming" = "前回の試着を確認中...";
+"tryonPendingTitle" = "前回の試着がまだ完了していません";
+"tryonPendingMsg" = "もう一度確認しても試着回数は減りません。新しく始めるには、先にこの試着を破棄してください。";
+"tryonPendingContinue" = "もう一度確認";
+"tryonPendingDiscard" = "破棄する";
+"tryonAiLabel" = "AI生成";
+"tryonAiNote" = "AIが生成したシミュレーション画像です。実際の着用感とは異なる場合があり、サイズが合うかどうかは判断できません。";
+"tryonNotInHistory" = "この画像は履歴に保存できませんでした。残したい場合は写真に保存してください。";
+"tryonImageFailed" = "画像を表示できませんでした。";
+
+/* size */
+"sizeTitle" = "サイズ確認";
+"sizeSubtitle" = "あなたのサイズをサイズ表と比べます";
+"sizeChart" = "サイズ表";
+"sizeRecommendedSize" = "おすすめサイズ";
+"sizeYourMeasurements" = "あなたのサイズ";
+"sizeSizeHeader" = "サイズ";
+"sizeBustHeader" = "バスト";
+"sizeWaistHeader" = "ウエスト";
+"sizeHipsHeader" = "ヒップ";
+"sizeNoteWithin" = "{dimension}（{value}）は {size} の範囲（{range}）に収まっています。";
+"sizeNoteAbove" = "{dimension}（{value}）は {size} の範囲（{range}）を上回っています。この部分はきつく感じる可能性があります。";
+"sizeNoteBelow" = "{dimension}（{value}）は {size} の範囲（{range}）を下回っています。この部分はゆったりめになる可能性があります。";
+"sizeStandardName" = "米国標準";
+"sizeManageCharts" = "マイサイズ表";
+"sizeOutAbove" = "この表の最大サイズを超えています。{size} は最も近いサイズですが、小さすぎる可能性があります。";
+"sizeOutBelow" = "この表の最小サイズを下回っています。{size} は最も近いサイズですが、大きすぎる可能性があります。";
+"sizeDisclaimer" = "参考情報です。サイズはショップごとに異なるため、販売元のサイズ表をご確認ください。";
+
+/* settings */
+"settingsYourFashionId" = "あなたのファッションID";
+"settingsCopyId" = "IDをコピー";
+"settingsAccount" = "アカウント";
+"settingsEditMeasurements" = "サイズとプロフィールを編集";
+"settingsManagePhotos" = "写真を管理";
+"settingsExportData" = "データをエクスポート";
+"settingsPreferences" = "設定";
+"settingsMeasurementUnits" = "測定単位";
+"settingsAbout" = "アプリについて";
+"settingsPrivacy" = "プライバシーポリシー";
+"settingsTerms" = "利用規約";
+"settingsVersion" = "アプリバージョン";
+"settingsLanguage" = "言語";
+"settingsDeleteAccount" = "アカウントを削除";
+"settingsDeleteMessage" = "この端末からファッションID、サイズ、写真、試着履歴、サイズ表を完全に削除します。元に戻すことはできません。写真に保存した画像やシェアした画像は削除されません。";
+"settingsDeleteConfirm" = "削除";
+"settingsCopied" = "コピーしました！";
+"settingsTryonConsent" = "AI試着への同意";
+"settingsConsentGranted" = "同意済み";
+"settingsConsentNotGranted" = "未同意";
+"settingsConsentRevokeTitle" = "同意を取り消しますか？";
+"settingsConsentRevokeMsg" = "次回の試着前にもう一度確認します。";
+"settingsConsentRevoke" = "取り消す";
+"settingsDataNote" = "サーバー上のアカウントはなく、データはこの端末に保存されます。ご自身の端末のバックアップ（iCloudなど）に含まれる場合があり、ここでアカウントを削除してもバックアップ内のコピーは削除されません。";
+"settingsTitle" = "設定";
+
+/* common */
+"commonCancel" = "キャンセル";
+"commonClose" = "閉じる";
+"commonError" = "エラーが発生しました。もう一度お試しください。";
+"commonRetry" = "再試行";
+"commonDelete" = "削除";
+"commonOpenSettings" = "設定を開く";
+"commonLinkFailed" = "このリンクを開けませんでした。";
+"commonDiscardTitle" = "変更を破棄しますか？";
+"commonDiscardMsg" = "変更はまだ保存されていません。";
+"commonDiscard" = "破棄する";
+"commonKeepEditing" = "編集を続ける";
+"commonDone" = "完了";
+
+/* unit */
+"unitImperial" = "ヤード・ポンド法（インチ）";
+"unitMetric" = "メートル法（cm）";
+
+/* style */
+"styleCasual" = "カジュアル";
+"styleMinimalist" = "ミニマル";
+"styleBold" = "ボールド";
+"styleRomantic" = "ロマンティック";
+"styleFormal" = "フォーマル";
+"styleStreetwear" = "ストリート";
+
+/* share */
+"shareSubtitle" = "このコードを読み取ると、ファッションIDだけが表示されます。サイズや写真は含まれません。";
+"shareButton" = "IDをシェア";
+"shareMessage" = "私のファッションID: {id}";
+
+/* load */
+"loadErrorTitle" = "データを読み込めませんでした";
+"loadErrorMsg" = "ファッションIDはまだこの端末に残っている可能性があります。まず再試行してください。解決しない場合は、データを削除して最初からやり直せます。";
+"loadStartOver" = "データを削除してやり直す";
+
+/* report */
+"reportButton" = "この画像を報告";
+"reportTitle" = "画像を報告";
+"reportIntro" = "報告には理由、コメント、試着番号が含まれ、画像は含まれません。90日後に削除されます。個人情報は入力しないでください。";
+"reportInappropriate" = "性的または不適切な内容";
+"reportWrongBody" = "体や顔が明らかにおかしい";
+"reportOffensive" = "攻撃的または差別的な内容";
+"reportOther" = "その他";
+"reportComment" = "補足（任意）";
+"reportSubmit" = "報告を送信";
+"reportSending" = "送信中...";
+"reportDone" = "ありがとうございます。報告を受け付けました。";
+"reportFailed" = "報告を送信できませんでした。しばらくしてからお試しください。";
+
+/* history */
+"historyLabel" = "試着履歴";
+"historySubtitle" = "最新{max}件の結果を、この端末にのみ保存します。";
+"historyEmpty" = "まだ履歴がありません。完了した試着がここに表示されます。";
+"historyLoadFailed" = "履歴を読み込めませんでした。";
+"historyDeleteTitle" = "この試着を削除しますか？";
+"historyDeleteMsg" = "画像はこの端末から削除されます。";
+
+/* charts */
+"chartsLabel" = "マイサイズ表";
+"chartsSubtitle" = "ショップの「ヌード寸法」のサイズ表を入力すると、サイズ確認で選べます。";
+"chartsEmpty" = "まだサイズ表がありません。";
+"chartsAdd" = "サイズ表を追加";
+"chartsNewTitle" = "新しいサイズ表";
+"chartsEditTitle" = "サイズ表を編集";
+"chartsName" = "名前";
+"chartsNamePlaceholder" = "例: ショップ名";
+"chartsUnitHint" = "ショップが使っている単位を選んでください。切り替えても数値は変換されません。";
+"chartsRowHint" = "小さいサイズから順に入力してください。記載のない部位は空欄のままで構いません。";
+"chartsSize" = "サイズ";
+"chartsSizePlaceholder" = "例: M または 38";
+"chartsMin" = "下限";
+"chartsMax" = "上限";
+"chartsAddRow" = "サイズを追加";
+"chartsRemoveRow" = "削除";
+"chartsSave" = "サイズ表を保存";
+"chartsRowCount" = "{n}サイズ · {unit}";
+"chartsDeleteTitle" = "「{name}」を削除しますか？";
+"chartsDeleteMsg" = "この操作は元に戻せません。";
+"chartsLimit" = "サイズ表は{max}件まで保存できます。追加するには1件削除してください。";
+"chartsLoadFailed" = "サイズ表を読み込めませんでした。";
+"chartsSaveFailed" = "サイズ表を保存できませんでした。もう一度お試しください。";
+"chartsErrTooLong" = "{max}文字以内で入力してください。";
+"chartsErrMinAboveMax" = "下限は上限以下にしてください。";
+"chartsErrNoRows" = "サイズを1つ以上入力してください。";
+"chartsErrTooManyRows" = "1つの表に入力できるのは{max}サイズまでです。";
+"chartsErrNoRanges" = "このサイズの寸法を1つ以上入力してください。";

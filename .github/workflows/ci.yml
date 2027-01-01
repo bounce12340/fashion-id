@@ -13,49 +13,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  # proxy 沒有任何 npm 相依，所以不需要安裝。
+  server:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - name: Install (lockfile must resolve without --legacy-peer-deps)
-        run: npm ci
-      - name: Typecheck
-        run: npm run typecheck
-      - name: Test
-        run: npm test
+      - run: node --test server/*.test.mjs
 
-  # 型別與測試都過，Metro 打包仍可能失敗（例如平台專用檔案或資產解析），所以兩個平台都實際打包一次。
-  bundle:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [ios, android]
-    env:
-      EXPO_NO_TELEMETRY: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - name: Install
-        run: npm ci
-      - name: Export ${{ matrix.platform }} bundle
-        run: npx --no-install expo export --platform ${{ matrix.platform }} --output-dir dist
-
-  # Swift 版 iPhone App（ios-native/）：核心測試、模擬器建置與 UI 測試。proxy 用正式程式，後面接假的 FASHN，不花錢。
+  # iPhone App（ios-native/）：核心測試、模擬器建置與 UI 測試。proxy 用正式程式，後面接假的 FASHN，不花錢。
   ios-native-core:
     runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # 合約測試會啟動 server/node.mjs。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: swift test --package-path ios-native/Core
 
   # One job per test, because each one takes several minutes in the simulator.

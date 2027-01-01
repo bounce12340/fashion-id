@@ -73,4 +73,4 @@ If we make a significant change to these terms, we will 【待填：how users ar
 
 ## 13. App stores
 
-Apple and Google are not responsible for the service, its maintenance or support. If you downloaded the app from the App Store, Apple's standard licence agreement (EULA) also applies unless these terms say otherwise. 【待填：legal to confirm Apple's standard EULA or a custom one】.
+Apple is not responsible for the service, its maintenance or support. Apple's standard licence agreement (EULA) also applies unless these terms say otherwise. 【待填：legal to confirm Apple's standard EULA or a custom one】.

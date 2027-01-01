@@ -28,7 +28,7 @@ export function consumeLimits(storage, limits, now) {
 
 /** 送出付費請求最多等這麼久；Worker 中途被終止時，登記會在這之後失效。 */
 const CLAIM_TTL_MS = 120_000;
-/** 與 App 保留未完成試穿的時間相同（src/domain/tryon.ts 的 PENDING_TRYON_MAX_AGE_MS）。 */
+/** 與 App 保留未完成試穿的時間相同（ios-native 的 PendingTryOn.maxAge）。 */
 const SUBMISSION_TTL_MS = 86_400_000;
 
 /**

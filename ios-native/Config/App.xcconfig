@@ -8,7 +8,7 @@ CURRENT_PROJECT_VERSION = 1
 
 // 試穿 proxy 的位址。留空時試穿停用；Archive 時不能留空。
 TRYON_PROXY =
-// 留空時「設定」不顯示該連結。
+// 留空時「設定」不顯示該連結；Archive 時隱私權政策不能留空。
 PRIVACY_POLICY =
 TERMS =
 

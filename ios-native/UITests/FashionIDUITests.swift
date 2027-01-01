@@ -274,9 +274,21 @@ final class FashionIDUITests: XCTestCase {
 
     private func type(_ text: String, into field: String, done: String) {
         let input = scrollTo(app.textFields[field].firstMatch)
-        input.tap()
+        focus(input)
         input.typeText(text)
         app.toolbars.buttons[done].firstMatch.tap()
+    }
+
+    /// Loading a keyboard for the first time can freeze a slow CI simulator for 15 seconds or more, and the field then
+    /// loses the focus right after the keyboard appears. Only after such a freeze a second tap is allowed, as a person
+    /// would do. At normal speed a lost focus is a bug in the app and typing fails.
+    private func focus(_ input: XCUIElement) {
+        let start = Date()
+        input.tap()
+        guard Date().timeIntervalSince(start) > 5 else { return }
+        Thread.sleep(forTimeInterval: 1)
+        guard input.value(forKey: "hasKeyboardFocus") as? Bool != true else { return }
+        XCTContext.runActivity(named: "The simulator froze and the field lost the focus: tapping again") { _ in input.tap() }
     }
 
     private func tapInForm(_ button: XCUIElement) { scrollTo(button).tap() }

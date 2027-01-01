@@ -1,7 +1,7 @@
 # 產生 Xcode 專案：xcodegen generate（brew install xcodegen）
 name: FashionID
 options:
-  minimumXcodeGenVersion: 2.40.0
+  minimumXcodeGenVersion: 2.43.0
   deploymentTarget:
     iOS: "17.0"
   developmentLanguage: en
@@ -64,3 +64,5 @@ schemes:
         FashionIDUITests: [test]
     test:
       targets: [FashionIDUITests]
+      # Recording a video of every test keeps a CI simulator so busy that it freezes and loses taps.
+      preferredScreenCaptureFormat: screenshots

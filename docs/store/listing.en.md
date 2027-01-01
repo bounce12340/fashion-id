@@ -49,17 +49,6 @@ Languages: English, Traditional Chinese, Simplified Chinese, Japanese and Korean
 First release: AI virtual try-on, size lookup and your Fashion ID.
 ```
 
-## Google Play
-
-| Field | Limit | Text |
-| --- | --- | --- |
-| App name | 30 characters | Fashion ID |
-| Short description | 80 characters | Try clothes on your own photo with AI, then look up a suggested size. |
-| Full description | 4000 characters | Same as the App Store description |
-| Category | | Shopping |
-| Contact email | | 【待填：contact email】 |
-| Privacy policy URL | | 【待填：privacy policy URL】 |
-
 ## Screenshot ideas
 
 Use model photos and clothing images you have a licence for. Show no brand logos or placeholder data.

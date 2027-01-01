@@ -1,7 +1,7 @@
-# 隱私標籤與 Data safety 建議填法
+# App Store 隱私標籤建議填法
 
-> 草稿，需法務審閱。依 2026-12-26 的程式碼與官方說明整理；程式或 FASHN 的保存方式改變時要一起更新。
-> 官方說明：[Apple App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/)、[Google Play Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)
+> 草稿，需法務審閱。依 2026-12-26 查閱的官方說明與目前的程式碼整理；程式或 FASHN 的保存方式改變時要一起更新。
+> 官方說明：[Apple App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/)
 
 ## 判斷依據
 
@@ -14,9 +14,9 @@
 | 隨機請求編號與試穿編號的對應 | proxy（Cloudflare Durable Object） | 24 小時，另有最多 30 天的還原紀錄 | 避免斷線時重複付費 |
 | IP 位址（IPv6 取 /64） | proxy（Cloudflare Durable Object） | 約 2 分鐘與 48 小時，另有最多 30 天的還原紀錄 | 用量限制、防濫用 |
 
-名字、尺寸、Fashion ID、側面照與背面照不會離開裝置，所以兩個平台都不用申報。App 沒有廣告、分析或追蹤 SDK。
+名字、尺寸、Fashion ID、側面照與背面照不會離開裝置，所以不用申報。App 沒有廣告、分析或追蹤 SDK。
 
-## Apple：App 隱私權
+## App 隱私權
 
 Apple 所說的「收集」，是指資料傳出裝置，而且保存時間超過即時處理請求所需。試穿結果會在 FASHN 保存約三天，所以照片要申報。
 
@@ -29,29 +29,9 @@ Apple 所說的「收集」，是指資料傳出裝置，而且保存時間超�
 | 使用者內容 → 其他使用者內容 | App 功能 | 否 | 回報說明與服裝圖片網址 |
 | 識別碼 → 裝置 ID | App 功能 | 否 | IP 位址只用於用量限制。Apple 要求依實際用途選擇最接近的類型 |
 
-「是否連結」與 IP 的分類請法務最後確認。
+「是否連結」與 IP 的分類請法務最後確認。App 內的 `PrivacyInfo.xcprivacy` 宣告相同內容，修改時兩邊要一起改。
 
-## Google Play：Data safety
+## 說法要一致的地方
 
-- 是否收集或分享必要的使用者資料類型：**是**
-- 傳輸時是否加密：**是**。正式版只接受 https 的 proxy，見 `src/config/env.ts` 與 `scripts/check-release-env.mjs`
-- 是否提供要求刪除資料的方式：【待填：有可用的聯絡信箱後才能選「是」】。App 內刪除只會清除裝置上的資料
-- 是否可以建立帳號：**否**。設定頁的「刪除帳號」刪的是本機資料，送審備註要說明，以免審查人員以為有帳號系統
-
-| 資料類型 | 收集 | 分享 | 短暫處理 | 必要或選用 | 用途 |
-| --- | --- | --- | --- | --- | --- |
-| 照片和影片 → 照片 | 是 | 見下方 | 否 | 選用 | 應用程式功能 |
-| 應用程式活動 → 其他使用者原創內容 | 是 | 否 | 否 | 選用 | 應用程式功能、防範詐欺與濫用 |
-| 裝置或其他 ID | 是（IP 位址） | 否 | 否 | 必要（使用試穿時） | 防範詐欺與濫用 |
-
-**照片是否算「分享」：** Google 說明有兩種情況不必申報為分享，任一成立就可以選「否」，請法務確認：
-
-- 交給代表開發者、依開發者指示處理資料的服務供應商。FASHN 提供[資料處理附約（DPA）](https://fashn.ai/legal/dpa)。
-- App 內有符合「使用者資料」政策的明顯揭露，並取得同意。App 在第一次試穿前有同意畫面。
-
-還沒確認前選「是」比較保守。
-
-## 兩個平台都要一致的地方
-
-- 隱私標籤、Data safety、[隱私權政策](../legal/privacy-policy.zhTW.md)與 App 內的試穿同意文案，說法必須相同。
+- 隱私標籤、`PrivacyInfo.xcprivacy`、[隱私權政策](../legal/privacy-policy.zhTW.md)與 App 內的試穿同意文案，說法必須相同。
 - 上線後如果加入分析、當機回報、帳號或廣告，要先更新這些內容再發布。

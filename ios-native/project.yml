@@ -1,7 +1,7 @@
 # 產生 Xcode 專案：xcodegen generate（brew install xcodegen）
 name: FashionID
 options:
-  minimumXcodeGenVersion: 2.40.0
+  minimumXcodeGenVersion: 2.43.0
   deploymentTarget:
     iOS: "17.0"
   developmentLanguage: en
@@ -32,13 +32,20 @@ targets:
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: false
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: false
     preBuildScripts:
-      - name: Require the try-on proxy for archives
+      - name: Require the public addresses for archives
         basedOnDependencyAnalysis: false
         script: |
-          if [ "$ACTION" = install ] && [ -z "$TRYON_PROXY" ]; then
+          [ "$ACTION" = install ] || exit 0
+          missing=0
+          if [ -z "$TRYON_PROXY" ]; then
             echo "error: TRYON_PROXY 是空的，這個版本的試穿不能用。請在 Config/Local.xcconfig 填入 proxy 位址。"
-            exit 1
+            missing=1
           fi
+          if [ -z "$PRIVACY_POLICY" ]; then
+            echo "error: PRIVACY_POLICY 是空的，App 裡會沒有隱私權政策的連結。請在 Config/Local.xcconfig 填入網址。"
+            missing=1
+          fi
+          exit "$missing"
   FashionIDUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -57,3 +64,5 @@ schemes:
         FashionIDUITests: [test]
     test:
       targets: [FashionIDUITests]
+      # Recording a video of every test keeps a CI simulator so busy that it freezes and loses taps.
+      preferredScreenCaptureFormat: screenshots

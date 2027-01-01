@@ -1,4 +1,4 @@
-# Fashion ID：iPhone 原生版
+# Fashion ID：iPhone App
 
 以 Swift 6 與 SwiftUI 寫成，最低支援 iOS 17。試穿沿用 [`server/`](../server/) 的 proxy，App 裡沒有任何金鑰。
 
@@ -10,6 +10,7 @@
 | `App/` | SwiftUI 畫面與系統功能（選照片、存相簿、分享） |
 | `UITests/` | 在模擬器操作完整流程，並留下截圖 |
 | `Config/` | 建置設定與 `Info.plist` |
+| `design/` | 圖示原始檔；修改後用 `scripts/render-icons.cjs` 輸出 |
 | `project.yml` | Xcode 專案的定義；`FashionID.xcodeproj` 由它產生，不進版本控制 |
 
 ## 在 Mac 上執行
@@ -24,7 +25,7 @@ xcodegen generate
 open FashionID.xcodeproj
 ```
 
-- 不填 `TRYON_PROXY` 也能執行，只是試穿停用。Archive 時沒有填會直接失敗，以免送出不能試穿的版本。
+- 不填 `TRYON_PROXY` 也能執行，只是試穿停用。Archive 時沒有填 `TRYON_PROXY` 或 `PRIVACY_POLICY` 會直接失敗。
 - `Local.xcconfig` 裡的值會打包進 App，等於公開，不能放金鑰。
 
 ## 測試
@@ -33,6 +34,8 @@ open FashionID.xcodeproj
 swift test --package-path Core
 ```
 
+其中 `ProxyContractTests` 會啟動正式的 `server/node.mjs`，確認欄位、錯誤碼與回報兩邊一致，所以需要 Node 20 以上。
+
 UI 測試要先啟動 proxy。後面接的是假的 FASHN，不會產生費用：
 
 ```sh
@@ -40,6 +43,16 @@ FASHN_API_KEY=test RATE_LIMIT_PER_MINUTE=100 node --import ./scripts/fake-fashn.
 ```
 
 再於 Xcode 執行 `FashionID` scheme 的測試。CI 的 `ios-native-core` 與 `ios-native` 工作會做同樣的事（每項模擬器測試各跑一個工作；新增測試時要一併加進 `ci.yml` 的清單），截圖放在該次執行的 artifact。
+
+## 上架
+
+尚未實際執行過。完整步驟見[送審檢查清單](../docs/store/submission-checklist.md)。
+
+1. 在 `Config/Local.xcconfig` 填入 `TRYON_PROXY`、`PRIVACY_POLICY`、`TERMS` 與 `DEVELOPMENT_TEAM`。
+2. 每次上傳前提高 `Config/App.xcconfig` 的 `CURRENT_PROJECT_VERSION`；使用者看到的版本號是 `MARKETING_VERSION`。
+3. `xcodegen generate` 後在 Xcode 選 **Product → Archive**，再用 Organizer 上傳到 App Store Connect。
+
+Bundle ID 是 `com.joshtsai.fashionid`，上架後不能更改。
 
 ## 資料放在哪裡
 

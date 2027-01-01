@@ -1,7 +1,7 @@
 # 試穿 proxy
 
-零相依的小型 proxy，讓 FASHN API key 只留在 server。App 只知道 proxy 的網址
-（`EXPO_PUBLIC_TRYON_PROXY_URL`），看不到金鑰。
+零相依的小型 proxy，讓 FASHN API key 只留在 server。App 只知道 proxy 的網址，
+看不到金鑰。
 
 | 檔案 | 用途 |
 | --- | --- |
@@ -104,14 +104,16 @@ npx wrangler kv key get --binding TRYON_LIMITS --remote "<上面列出的 key>"
 ```bash
 cp server/.env.example server/.env        # 在 server/.env 填入 FASHN 金鑰（已被 git 忽略）
 node --env-file=server/.env server/node.mjs
-# 或：FASHN_API_KEY=... npm run proxy
+# 或：FASHN_API_KEY=... node server/node.mjs
 curl http://localhost:8787/health
 ```
 
-接著在 App 的 `.env` 設定 proxy 網址。手機要連得到，所以用電腦的區網 IP：
+`TRYON_PROXY` 只接受 https。要讓開發版 App 連到本機的 proxy，在 Xcode 的 scheme（Run → Arguments → Environment
+Variables）同時設定以下兩項；只有 Debug 版會讀取，資料也存在獨立的暫存資料夾：
 
 ```
-EXPO_PUBLIC_TRYON_PROXY_URL=http://192.168.1.20:8787
+FASHION_ID_TEST_PROXY=http://localhost:8787
+FASHION_ID_TEST_FOLDER=dev
 ```
 
 ## 部署
@@ -138,11 +140,11 @@ npx wrangler deploy
 npx wrangler secret put FASHN_API_KEY
 ```
 
-最後把 Worker 網址設成 EAS 環境變數 `EXPO_PUBLIC_TRYON_PROXY_URL`（見根目錄 README）。
+最後把 Worker 網址填進 `ios-native/Config/Local.xcconfig` 的 `TRYON_PROXY`。
 
 ## 正式上線前
 
 - **身分驗證**：知道網址的人都能使用 proxy，目前只靠用量上限控制花費。真正的 client 驗證要靠帳號系統或
-  App Attest／Play Integrity；把共用 token 包進 App 並不算機密。
-- 必須用 **HTTPS** 提供服務；Android 與 iOS 的正式版會擋下未加密的 HTTP。
+  App Attest；把共用 token 包進 App 並不算機密。
+- 必須用 **HTTPS** 提供服務；App 只接受 https。
 - 隱私權政策要涵蓋上方「儲存的資料與紀錄」，以及 FASHN 對圖片的保存方式。

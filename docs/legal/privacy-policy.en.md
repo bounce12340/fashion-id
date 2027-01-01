@@ -26,13 +26,13 @@
 
 None of this is sent to us, with three exceptions: when you start a try-on (section 2), when you send a report (section 3), and when you share, export or save something yourself.
 
-**Device backups:** on iPhone, this data may be included in your own iCloud or computer backups. On Android, system cloud backup is turned off for the app, but some devices may still copy app data directly to a new phone when you switch.
+**Device backups:** this data may be included in your own iCloud or computer backups.
 
 ## 2. When you start a try-on
 
 Before your first try-on, the app explains this and asks for your consent. After that, each try-on sends:
 
-- your front photo, resized and re-encoded as JPEG or PNG on your device first
+- your front photo, resized and re-encoded as JPEG on your device first, without details such as where it was taken
 - the clothing photo, or the image link or product page link you pasted
 - the clothing category
 

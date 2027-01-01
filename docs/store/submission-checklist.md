@@ -1,6 +1,6 @@
 # 送審檢查清單
 
-> 商店規定以查閱日 2026-12-26 的官方頁面為準，送審前請再確認一次。
+> App Store 規定以查閱日 2026-12-26 的官方頁面為準，送審前請再確認一次。
 
 ## 1. 經營者要先決定或準備
 
@@ -9,7 +9,7 @@
 - [ ] 決定最低使用年齡。FASHN 要求客戶確保終端使用者合法使用，必要時取得家長同意（[FASHN 條款](https://fashn.ai/legal/terms-of-service)）
 - [ ] 確認能公開使用「Fashion ID」這個名稱（商標與商店內重名）
 - [ ] 準備支援網址與聯絡信箱
-- [ ] 註冊 Apple Developer Program 與 Google Play 開發者帳號
+- [ ] 註冊 Apple Developer Program
 
 ## 2. 後端
 
@@ -18,35 +18,35 @@
 - [ ] 確認用量上限：每 IP 每日 `PER_IP_DAILY_LIMIT`、全站每日 `DAILY_LIMIT`。全站額度用完時，審查人員也無法試穿
 - [ ] 安排人員定期查看使用者回報（KV 內 `report:` 開頭的 key，90 天後會自動刪除）
 
-## 3. EAS 環境變數（production）
+## 3. 建置設定
 
-- [ ] `EXPO_PUBLIC_TRYON_PROXY_URL`：正式 proxy 的 https 網址
-- [ ] `EXPO_PUBLIC_PRIVACY_POLICY_URL`：隱私權政策的 https 網址
-- [ ] `EXPO_PUBLIC_TERMS_URL`：服務條款網址；沒設定時設定頁不會顯示這一項
-- [ ] 不要設定 `EXPO_PUBLIC_SHOW_OUTFITS`：穿搭目錄仍是佔位資料
+- [ ] 在 `ios-native/Config/Local.xcconfig` 填入以下的值，網址不要寫 `https://`：
+  - `TRYON_PROXY`：正式 proxy 的位址
+  - `PRIVACY_POLICY`：隱私權政策網址。這兩項留空時 Archive 會直接失敗
+  - `TERMS`：服務條款網址，留空時設定頁不顯示
+  - `DEVELOPMENT_TEAM`：Apple 開發者帳號的 Team ID
+- [ ] 提高 `ios-native/Config/App.xcconfig` 的 `CURRENT_PROJECT_VERSION`（同一版本每次上傳都要不同）
+- [ ] 在 Xcode 執行 Product → Archive，再上傳到 App Store Connect
 
-production 建置會先執行 `scripts/check-release-env.mjs`，前兩項缺少或不是 https 時會直接停止。
+## 4. 實機測試
 
-## 4. 實機測試（iOS 與 Android）
-
-目前只驗證過型別、單元測試、打包與原生設定，以下流程都還沒在實機上跑過：
+CI 在模擬器操作過完整流程，但試穿用的是假的 FASHN。以下要在實機上確認：
 
 - [ ] 第一次開啟：語言跟隨裝置，歡迎頁可以切換語言
 - [ ] 選圖：不應該跳出相簿權限要求
-- [ ] 存相簿：iOS 只要求「加入照片」權限；Android 13 以上不要求權限；**Android 12 以下會要求儲存空間權限，請至少測一台**
-- [ ] 試穿：同意畫面、成功、取消、斷網、把 App 切到背景再回來
+- [ ] 存相簿：只要求「加入照片」權限，五種語言的說明都正確；拒絕後有提示
+- [ ] 試穿：同意畫面、真正的 FASHN 結果、取消、斷網、把 App 切到背景再回來
 - [ ] 貼商品頁連結：成功抓到圖片，以及抓不到時的提示
-- [ ] 回報功能可以送出（Google Play 的 AI 生成內容政策要求，不能用就不能送審）
-- [ ] 試穿結果有「AI 生成」標示
-- [ ] 用 Android 選一張去背的透明 PNG 當服裝照片，確認試穿結果沒有把背景當成黑色
+- [ ] 選一張去背的透明 PNG 當服裝照片，確認試穿結果沒有把背景當成黑色
+- [ ] 試穿結果有「AI 生成」標示，回報可以送出
+- [ ] 按壓、震動與動態的手感；開啟「減少動態效果」與最大字級再看一次
 - [ ] 刪除帳號後重新開啟，沒有殘留資料
-- [ ] 五種語言的系統權限說明都正確（iOS）
 - [ ] 上架文案提到的功能都能使用，包括自訂尺碼表與試穿紀錄
-- [ ] 圖示與啟動畫面：iOS、Android 圓形圖示、Android 12 以上的啟動畫面
+- [ ] 圖示與啟動畫面
 
 ## 5. App Store
 
-- [ ] App 只支援 iPhone（`supportsTablet: false`），不需要 iPad 截圖
+- [ ] App 只支援 iPhone（`TARGETED_DEVICE_FAMILY: "1"`），不需要 iPad 截圖
 - [ ] 截圖尺寸依[官方規格](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)準備
 - [ ] 上架文案：[listing.zhTW.md](listing.zhTW.md)、[listing.en.md](listing.en.md)
 - [ ] 隱私標籤：[privacy-disclosures.md](privacy-disclosures.md)
@@ -68,21 +68,7 @@ To test AI try-on:
 
 Results are labelled as AI-generated and can be reported in the app. Try-on has a daily limit per network.
 
-The camera is not used. NSCameraUsageDescription is present only because the photo picker library references camera APIs.
+The camera is not used. Photos are chosen with the system photo picker, so the app only asks for permission to add pictures when the user saves a result.
 
 Contact for review: 【待填：name, phone, email】
 ```
-
-## 6. Google Play
-
-- [ ] 2023-11-13 之後建立的個人開發者帳號，要先完成[封閉測試](https://support.google.com/googleplay/android-developer/answer/14151465)：至少 12 位測試人員連續參加 14 天，才能申請正式發布。**請把這段時間算進時程**
-- [ ] [目標 API 級別](https://support.google.com/googleplay/android-developer/answer/11926878)：新 App 必須以 Android 16（API 36）以上為目標。目前使用的 React Native 0.81 預設就是 36
-- [ ] 第一個版本要在 Play Console 手動上傳 AAB，之後才能用 `eas submit`
-- [ ] Data safety：[privacy-disclosures.md](privacy-disclosures.md)
-- [ ] [AI 生成內容政策](https://support.google.com/googleplay/android-developer/answer/14094294)：App 內要能回報不當結果
-- [ ] 內容分級、目標對象年齡、廣告聲明（無廣告）
-- [ ] 上傳商店圖示 [`google-play-icon.png`](images/google-play-icon.png)（512×512）與主題圖片 [`google-play-feature.png`](images/google-play-feature.png)（1024×500）
-
-### Android 權限
-
-正式版會宣告：`INTERNET`、`VIBRATE`（Expo 範本預設），以及只到 Android 12L 的 `WRITE_EXTERNAL_STORAGE`。後者是舊系統存相簿必要的權限。相機、麥克風、讀取相簿與懸浮視窗權限都已封鎖，所以不需要填「相片和影片權限」聲明。
